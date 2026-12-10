@@ -23,6 +23,7 @@ This skeleton was created on 2026-12-08. Individual class and Blade files are no
 
 ## Changelog
 
+- 2026-12-10 — README shows the Tasks and Manage screenshots. [[Application]]
 - 2026-12-10 — Project text, README, and wiki notes are English. The public repo is a single `v1` commit. [[Application]]
 - 2026-12-10 — Root `README.md` covers setup, updates, and the screens. [[Application]]
 - 2026-12-10 — The app name is TaskFlow. [[Application]]

@@ -2,15 +2,24 @@
 
 A Laravel app for tasks, subtasks, and reports in one list. Records link to a project, topic, category, and person. Each install has its own database. Cloning the repo does not copy anyone else's tasks.
 
-## What it does
+## Tasks
 
-- Groups tasks. Subtasks stay under their parent.
-- `@` in a title picks a person. `#` picks a project, topic, or category. A missing record can be created from that menu.
-- The meeting screen opens the same list with subtasks collapsed.
+The task list groups work and shows status, deadline, and tags on each row. `@` in a title picks a person. `#` picks a project, topic, or category.
+
+![Task list grouped by week, product, and design, with status, deadline, and tags](screenshots/app_flow.png)
+
+- Subtasks stay under their parent.
 - Search, a time range, and hiding finished work narrow the list.
+- The meeting screen opens the same list with subtasks collapsed.
 - Export downloads the visible list as a PDF or sends it by email.
-- Stats, an activity report, and history pages for people, projects, topics, and categories.
+- Stats, an activity report, and history pages cover people, projects, topics, and categories.
 - A presentation link does not ask for a login. The token in the address is enough.
+
+## Manage
+
+Statuses, task groups, categories, projects, topics, and people are edited on one screen. Inactive records stay on old rows and drop out of new choices.
+
+![Manage screen with status names, colors, and the switches for completes, cancels, and active](screenshots/app_manage.png)
 
 ## Requirements
 
