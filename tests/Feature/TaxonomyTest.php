@@ -6,6 +6,7 @@ use App\Enums\TaskStatus;
 use App\Livewire\TaxonomyManager;
 use App\Models\Category;
 use App\Models\Project;
+use App\Models\Task;
 use App\Models\TaskStatusSetting;
 use App\Models\Topic;
 use App\Support\RecordColor;
@@ -265,5 +266,60 @@ class TaxonomyTest extends TestCase
             ->test(TaxonomyManager::class)
             ->call('renameRecord', 'category', $other->id, 'Saha')
             ->assertHasErrors('record');
+    }
+
+    public function test_a_category_project_and_topic_can_be_deleted_without_removing_tasks(): void
+    {
+        $user = User::factory()->create();
+        $category = Category::query()->create(['name' => 'Operations', 'is_active' => true]);
+        $other = Category::query()->create(['name' => 'Design', 'is_active' => true]);
+        $project = Project::query()->create([
+            'category_id' => $category->id,
+            'name' => 'Site',
+            'is_active' => true,
+        ]);
+        $kept = Project::query()->create([
+            'category_id' => $other->id,
+            'name' => 'Brand',
+            'is_active' => true,
+        ]);
+        $topic = Topic::query()->create([
+            'category_id' => $category->id,
+            'name' => 'Plan',
+            'is_active' => true,
+        ]);
+
+        $activity = app(EntryService::class)->recordTask(
+            'Ship it',
+            Carbon::parse('2026-12-01 09:00'),
+            $category->id,
+            $project->id,
+            $topic->id,
+            null,
+        );
+
+        Livewire::actingAs($user)
+            ->test(TaxonomyManager::class)
+            ->assertSee('Delete this category?')
+            ->assertSee('Delete this project?')
+            ->assertSee('Delete this topic?')
+            ->call('deleteProject', $project->id)
+            ->call('deleteTopic', $topic->id)
+            ->call('deleteCategory', $category->id)
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseMissing('projects', ['id' => $project->id]);
+        $this->assertDatabaseMissing('topics', ['id' => $topic->id]);
+        $this->assertDatabaseMissing('categories', ['id' => $category->id]);
+        $this->assertSame($other->id, $kept->fresh()->category_id);
+
+        $task = Task::query()->find($activity->task_id);
+        $this->assertNotNull($task);
+        $this->assertNull($task->category_id);
+        $this->assertNull($task->project_id);
+        $this->assertNull($task->topic_id);
+        $this->assertNull($activity->fresh()->category_id);
+        $this->assertNull($activity->fresh()->project_id);
+        $this->assertNull($activity->fresh()->topic_id);
     }
 }

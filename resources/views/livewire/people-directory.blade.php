@@ -1,52 +1,51 @@
-<div class="flex w-full flex-col gap-6">
-    <div class="flex flex-wrap items-end justify-between gap-4">
-        <div>
-            @unless ($embedded)
-                <flux:heading size="xl">People</flux:heading>
-            @endunless
-            <flux:text class="mt-1">A name, or name.surname. Typing @ in a task or report suggests people from here.</flux:text>
-        </div>
+<div class="pane">
+    @unless ($embedded)
+        <flux:heading size="xl">People</flux:heading>
+    @endunless
+
+    <div class="prefs__card pane__toolbar">
         <input
+            class="field field--search"
             type="search"
             wire:model.live.debounce.200ms="query"
             placeholder="Search people"
-            class="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900"
         >
+        <form wire:submit="createPerson" class="admin__add">
+            <input class="field" type="text" wire:model="name" placeholder="Ali or ayse.yilmaz" aria-label="New person">
+            <button class="admin__primary" type="submit">Add</button>
+        </form>
     </div>
+    @error('name') <p class="admin__error">{{ $message }}</p> @enderror
 
-    <form wire:submit="createPerson" class="flex flex-wrap items-end gap-3">
-        <div class="min-w-64 flex-1">
-            <flux:input wire:model="name" label="New person" placeholder="Ali or ayse.yilmaz" />
+    <div class="prefs__card">
+        <p class="pane__note">A name, or name.surname. Typing @ in a task or report suggests people from here.</p>
+        <div class="admin__scroll">
+            <table class="admin__table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Handle</th>
+                        <th class="is-end"><span class="sr-only">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($people as $person)
+                        <tr wire:key="person-{{ $person->id }}">
+                            <td>
+                                <a href="{{ route('people.show', $person) }}" wire:navigate class="admin__title">{{ $person->readable() }}</a>
+                            </td>
+                            <td><span class="prefs__hex">{{ '@'.$person->name }}</span></td>
+                            <td class="is-end">
+                                <button type="button" class="admin__danger" wire:click="deletePerson({{ $person->id }})" wire:confirm="Delete this person?">Delete</button>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td class="admin__empty" colspan="3">{{ trim($query) === '' ? 'No people yet.' : 'No matching people.' }}</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
         </div>
-        <flux:button type="submit" variant="primary">Add</flux:button>
-    </form>
-    @error('name') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
-
-    <section class="task-group" style="--group-color: #a25ddc; --ts-cols: minmax(180px, 1.5fr) minmax(160px, 1fr) 5.5rem;" aria-label="People">
-        <h2 class="task-group__title">Directory</h2>
-        <div class="task-group__head" role="row">
-            <span class="is-name" role="columnheader">Name</span>
-            <span role="columnheader">Handle</span>
-            <span role="columnheader">Actions</span>
-        </div>
-        <div class="task-group__body">
-            @forelse ($people as $person)
-                <div class="task-row" role="row">
-                    <div class="task-row__cell task-row__name" role="cell">
-                        <a href="{{ route('people.show', $person) }}" wire:navigate class="task-row__title">{{ $person->readable() }}</a>
-                    </div>
-                    <div class="task-row__cell" role="cell">{{ '@'.$person->name }}</div>
-                    <div class="task-row__cell" role="cell">
-                        <button type="button" wire:click="deletePerson({{ $person->id }})" wire:confirm="Delete this person?" class="task-row__link">Delete</button>
-                    </div>
-                </div>
-            @empty
-                <div class="task-row task-row--empty" role="row">
-                    <div class="task-row__cell task-row__name" role="cell">
-                        {{ trim($query) === '' ? 'No people yet.' : 'No matching people.' }}
-                    </div>
-                </div>
-            @endforelse
-        </div>
-    </section>
+    </div>
 </div>

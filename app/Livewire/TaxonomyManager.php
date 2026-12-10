@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Enums\TaskStatus;
+use App\Models\Activity;
 use App\Models\Category;
 use App\Models\Person;
 use App\Models\Project;
@@ -250,6 +251,41 @@ class TaxonomyManager extends Component
     {
         $topic = Topic::query()->findOrFail($id);
         $topic->update(['is_active' => ! $topic->is_active]);
+    }
+
+    public function deleteCategory(int $id): void
+    {
+        $category = Category::query()->findOrFail($id);
+
+        DB::transaction(function () use ($category) {
+            Task::query()->where('category_id', $category->id)->update(['category_id' => null]);
+            Activity::query()->where('category_id', $category->id)->update(['category_id' => null]);
+            Project::query()->where('category_id', $category->id)->update(['category_id' => null]);
+            Topic::query()->where('category_id', $category->id)->update(['category_id' => null]);
+            $category->delete();
+        });
+    }
+
+    public function deleteProject(int $id): void
+    {
+        $project = Project::query()->findOrFail($id);
+
+        DB::transaction(function () use ($project) {
+            Task::query()->where('project_id', $project->id)->update(['project_id' => null]);
+            Activity::query()->where('project_id', $project->id)->update(['project_id' => null]);
+            $project->delete();
+        });
+    }
+
+    public function deleteTopic(int $id): void
+    {
+        $topic = Topic::query()->findOrFail($id);
+
+        DB::transaction(function () use ($topic) {
+            Task::query()->where('topic_id', $topic->id)->update(['topic_id' => null]);
+            Activity::query()->where('topic_id', $topic->id)->update(['topic_id' => null]);
+            $topic->delete();
+        });
     }
 
     public function createStatus(): void
