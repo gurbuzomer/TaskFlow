@@ -75,9 +75,9 @@ trait ManagesTasks
         app(EntryService::class)->recordTask(
             $title,
             now(),
-            $parent->category_id,
-            $parent->project_id,
-            $parent->topic_id,
+            $parent->contextIds('categories', 'category_id'),
+            $parent->contextIds('projects', 'project_id'),
+            $parent->contextIds('topics', 'topic_id'),
             null,
             $parent->id,
         );

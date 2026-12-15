@@ -72,8 +72,8 @@ class WorkLogTest extends TestCase
             ->test(Flow::class)
             ->call('chooseContext', 'project:'.$project->id)
             ->call('chooseContext', 'category:'.$category->id)
-            ->assertSet('projectId', (string) $project->id)
-            ->assertSet('categoryId', (string) $category->id)
+            ->assertSet('projectIds', [(string) $project->id])
+            ->assertSet('categoryIds', [(string) $other->id, (string) $category->id])
             ->set('body', 'Independent task')
             ->set('lineType', 'task')
             ->set('occurredDate', '2026-12-01')
@@ -84,8 +84,8 @@ class WorkLogTest extends TestCase
 
         $task = Task::query()->first();
 
-        $this->assertSame($category->id, $task->category_id);
-        $this->assertSame($project->id, $task->project_id);
+        $this->assertEqualsCanonicalizing([$category->id, $other->id], $task->contextIds('categories', 'category_id'));
+        $this->assertSame([$project->id], $task->contextIds('projects', 'project_id'));
 
         app(EntryService::class)->revise(
             $task,
@@ -121,8 +121,8 @@ class WorkLogTest extends TestCase
             ->test(Flow::class)
             ->call('chooseContext', 'topic:'.$topic->id)
             ->call('chooseContext', 'category:'.$category->id)
-            ->assertSet('topicId', (string) $topic->id)
-            ->assertSet('categoryId', (string) $category->id)
+            ->assertSet('topicIds', [(string) $topic->id])
+            ->assertSet('categoryIds', [(string) $other->id, (string) $category->id])
             ->set('body', 'Independent topic')
             ->set('lineType', 'task')
             ->set('occurredDate', '2026-12-01')
@@ -132,15 +132,15 @@ class WorkLogTest extends TestCase
 
         $task = Task::query()->first();
 
-        $this->assertSame($category->id, $task->category_id);
+        $this->assertEqualsCanonicalizing([$category->id, $other->id], $task->contextIds('categories', 'category_id'));
         $this->assertSame($topic->id, $task->topic_id);
 
         Livewire::actingAs($user)
             ->test(Flow::class)
             ->call('chooseContext', 'category:'.$category->id)
             ->call('chooseContext', 'topic:'.$topic->id)
-            ->assertSet('categoryId', (string) $category->id)
-            ->assertSet('topicId', (string) $topic->id)
+            ->assertSet('categoryIds', [(string) $category->id])
+            ->assertSet('topicIds', [(string) $topic->id])
             ->set('body', 'Rapor notu')
             ->set('lineType', 'movement')
             ->set('occurredDate', '2026-12-02')
@@ -157,9 +157,9 @@ class WorkLogTest extends TestCase
             ->test(TaskEditor::class)
             ->dispatch('edit-task', taskId: $task->id)
             ->assertSee('Renk')
-            ->set('topicId', (string) $topic->id)
-            ->set('categoryId', (string) $category->id)
-            ->assertSet('topicId', (string) $topic->id)
+            ->set('topicIds', [(string) $topic->id])
+            ->set('categoryIds', [(string) $category->id])
+            ->assertSet('topicIds', [(string) $topic->id])
             ->call('save')
             ->assertHasNoErrors();
 
@@ -181,7 +181,7 @@ class WorkLogTest extends TestCase
             ->test(Flow::class)
             ->set('body', 'Kategorisiz not')
             ->set('lineType', 'movement')
-            ->set('projectId', (string) $project->id)
+            ->set('projectIds', [(string) $project->id])
             ->set('occurredDate', '2026-12-02')
             ->set('occurredTime', '11:00')
             ->call('save')

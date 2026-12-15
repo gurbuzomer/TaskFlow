@@ -258,8 +258,8 @@ class TaxonomyManager extends Component
         $category = Category::query()->findOrFail($id);
 
         DB::transaction(function () use ($category) {
-            Task::query()->where('category_id', $category->id)->update(['category_id' => null]);
-            Activity::query()->where('category_id', $category->id)->update(['category_id' => null]);
+            Task::detachContextTag('categories', 'category_id', $category->id);
+            Activity::detachContextTag('categories', 'category_id', $category->id);
             Project::query()->where('category_id', $category->id)->update(['category_id' => null]);
             Topic::query()->where('category_id', $category->id)->update(['category_id' => null]);
             $category->delete();
@@ -271,8 +271,8 @@ class TaxonomyManager extends Component
         $project = Project::query()->findOrFail($id);
 
         DB::transaction(function () use ($project) {
-            Task::query()->where('project_id', $project->id)->update(['project_id' => null]);
-            Activity::query()->where('project_id', $project->id)->update(['project_id' => null]);
+            Task::detachContextTag('projects', 'project_id', $project->id);
+            Activity::detachContextTag('projects', 'project_id', $project->id);
             $project->delete();
         });
     }
@@ -282,8 +282,8 @@ class TaxonomyManager extends Component
         $topic = Topic::query()->findOrFail($id);
 
         DB::transaction(function () use ($topic) {
-            Task::query()->where('topic_id', $topic->id)->update(['topic_id' => null]);
-            Activity::query()->where('topic_id', $topic->id)->update(['topic_id' => null]);
+            Task::detachContextTag('topics', 'topic_id', $topic->id);
+            Activity::detachContextTag('topics', 'topic_id', $topic->id);
             $topic->delete();
         });
     }

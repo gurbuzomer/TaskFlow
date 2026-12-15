@@ -25,12 +25,12 @@ class ActivityQuery
     public function builder(): Builder
     {
         return Activity::query()
-            ->with(['category', 'project', 'topic', 'task'])
+            ->with([...Activity::contextRelations(), 'task'])
             ->when($this->from, fn (Builder $query) => $query->where('occurred_at', '>=', $this->from))
             ->when($this->to, fn (Builder $query) => $query->where('occurred_at', '<=', $this->to))
-            ->when($this->categoryId, fn (Builder $query) => $query->where('category_id', $this->categoryId))
-            ->when($this->projectId, fn (Builder $query) => $query->where('project_id', $this->projectId))
-            ->when($this->topicId, fn (Builder $query) => $query->where('topic_id', $this->topicId))
+            ->when($this->categoryId, fn (Builder $query) => $this->whereTag($query, 'categories', 'category_id', $this->categoryId))
+            ->when($this->projectId, fn (Builder $query) => $this->whereTag($query, 'projects', 'project_id', $this->projectId))
+            ->when($this->topicId, fn (Builder $query) => $this->whereTag($query, 'topics', 'topic_id', $this->topicId))
             ->when($this->kind, fn (Builder $query) => $query->where('kind', $this->kind))
             ->when($this->search, function (Builder $query) {
                 $term = str_replace(['%', '_'], ['\\%', '\\_'], $this->search);
@@ -47,6 +47,14 @@ class ActivityQuery
             })
             ->orderByDesc('occurred_at')
             ->orderByDesc('id');
+    }
+
+    private function whereTag(Builder $query, string $relation, string $column, int $id): void
+    {
+        $query->where(function (Builder $inner) use ($relation, $column, $id) {
+            $inner->where($column, $id)
+                ->orWhereHas($relation, fn (Builder $tags) => $tags->whereKey($id));
+        });
     }
 
     /**

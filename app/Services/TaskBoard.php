@@ -42,10 +42,8 @@ class TaskBoard
         $tasks = Task::query()
             ->whereNull('parent_id')
             ->with([
-                'category',
-                'project',
-                'topic',
-                'children' => fn ($query) => $query->with(['category', 'project', 'topic'])->orderBy('id'),
+                ...Task::contextRelations(),
+                'children' => fn ($query) => $query->with(Task::contextRelations())->orderBy('id'),
             ])
             ->get();
 
@@ -89,7 +87,7 @@ class TaskBoard
         });
 
         $reports = Activity::query()
-            ->with(['category', 'project', 'topic'])
+            ->with(Activity::contextRelations())
             ->where('kind', ActivityKind::Movement)
             ->when($from !== null, function ($query) use ($from) {
                 $query->where(function ($window) use ($from) {
@@ -106,9 +104,7 @@ class TaskBoard
                 return TextFold::contains(implode("\n", array_filter([
                     $report->body,
                     strip_tags((string) data_get($report->meta, 'details')),
-                    $report->category?->name,
-                    $report->project?->name,
-                    $report->topic?->name,
+                    ...$report->contextNames(),
                 ])), $needle);
             })->values();
         }
@@ -195,9 +191,7 @@ class TaskBoard
         return TextFold::contains(implode("\n", array_filter([
             $task->title,
             strip_tags((string) $task->details),
-            $task->category?->name,
-            $task->project?->name,
-            $task->topic?->name,
+            ...$task->contextNames(),
             $task->status->label(),
         ])), $needle);
     }

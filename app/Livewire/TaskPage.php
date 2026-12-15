@@ -25,7 +25,7 @@ class TaskPage extends Component
 
     public function render()
     {
-        $this->task->refresh()->load(['category', 'project', 'topic']);
+        $this->task->refresh()->load(Task::contextRelations());
 
         $taskIds = [$this->task->id];
 
@@ -34,7 +34,7 @@ class TaskPage extends Component
         }
 
         $history = Activity::query()
-            ->with(['category', 'project', 'topic', 'task'])
+            ->with([...Activity::contextRelations(), 'task'])
             ->whereIn('task_id', $taskIds)
             ->orderByDesc('occurred_at')
             ->orderByDesc('id')

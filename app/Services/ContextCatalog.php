@@ -315,6 +315,91 @@ class ContextCatalog
         ];
     }
 
+    /**
+     * Add one category, project, or topic. A project or topic fills a category only when none is selected yet.
+     *
+     * @param  list<int>  $categoryIds
+     * @param  list<int>  $projectIds
+     * @param  list<int>  $topicIds
+     * @return array{category_ids: list<int>, project_ids: list<int>, topic_ids: list<int>}
+     */
+    public function addChoice(string $key, array $categoryIds, array $projectIds, array $topicIds): array
+    {
+        $resolved = $this->resolve($key);
+        $categoryIds = $this->uniqueIds($categoryIds);
+        $projectIds = $this->uniqueIds($projectIds);
+        $topicIds = $this->uniqueIds($topicIds);
+
+        if (str_starts_with($key, 'category:')) {
+            $categoryIds = $this->pushId($categoryIds, $resolved['category_id']);
+        } elseif (str_starts_with($key, 'project:')) {
+            $projectIds = $this->pushId($projectIds, $resolved['project_id']);
+            $categoryIds = $this->fillCategory($categoryIds, $resolved['category_id']);
+        } else {
+            $topicIds = $this->pushId($topicIds, $resolved['topic_id']);
+            $categoryIds = $this->fillCategory($categoryIds, $resolved['category_id']);
+        }
+
+        return [
+            'category_ids' => $categoryIds,
+            'project_ids' => $projectIds,
+            'topic_ids' => $topicIds,
+        ];
+    }
+
+    /**
+     * @param  list<int|string>  $ids
+     * @return list<int>
+     */
+    private function uniqueIds(array $ids): array
+    {
+        $clean = [];
+
+        foreach ($ids as $id) {
+            $id = (int) $id;
+
+            if ($id > 0 && ! in_array($id, $clean, true)) {
+                $clean[] = $id;
+            }
+        }
+
+        return $clean;
+    }
+
+    /**
+     * @param  list<int>  $ids
+     * @return list<int>
+     */
+    private function pushId(array $ids, ?int $id): array
+    {
+        if ($id === null || $id === 0 || in_array($id, $ids, true)) {
+            return $ids;
+        }
+
+        $ids[] = $id;
+
+        return $ids;
+    }
+
+    /**
+     * @param  list<int>  $categoryIds
+     * @return list<int>
+     */
+    private function fillCategory(array $categoryIds, ?int $categoryId): array
+    {
+        if ($categoryIds !== [] || $categoryId === null) {
+            return $categoryIds;
+        }
+
+        $category = Category::query()->find($categoryId);
+
+        if ($category?->is_active) {
+            return $this->pushId($categoryIds, $category->id);
+        }
+
+        return $categoryIds;
+    }
+
     private function optionalCategory(?int $categoryId, ?string $categoryName): ?Category
     {
         if ($categoryId) {

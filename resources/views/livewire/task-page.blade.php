@@ -19,7 +19,7 @@
             @if ($task->is_critical)
                 @include('partials.critical-mark')
             @endif
-            <span>{!! \App\Support\MentionLinks::format($task->title, $mentionLinks, $task->project_id, $task->topic_id) !!}</span>
+            <span>{!! \App\Support\MentionLinks::format($task->title, $mentionLinks, $task->contextIds('projects', 'project_id'), $task->contextIds('topics', 'topic_id')) !!}</span>
         </h2>
         <p style="margin: 4px 0 0; color: #676879; font-size: 0.9rem;">
             {{ $task->contextLabel() ?: 'No context' }}

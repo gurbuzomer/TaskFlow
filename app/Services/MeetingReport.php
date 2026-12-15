@@ -59,7 +59,7 @@ class MeetingReport
             ->values();
 
         $closed = Task::query()
-            ->with(['category', 'project', 'topic', 'parent'])
+            ->with([...Task::contextRelations(), 'parent'])
             ->where(function (Builder $builder) use ($from, $to) {
                 $builder->whereBetween('completed_at', [$from, $to])
                     ->orWhereBetween('cancelled_at', [$from, $to]);
@@ -108,10 +108,8 @@ class MeetingReport
         $tasks = Task::query()
             ->whereNull('parent_id')
             ->with([
-                'category',
-                'project',
-                'topic',
-                'children' => fn ($query) => $query->with(['category', 'project', 'topic'])->orderBy('id'),
+                ...Task::contextRelations(),
+                'children' => fn ($query) => $query->with(Task::contextRelations())->orderBy('id'),
             ])
             ->get();
 

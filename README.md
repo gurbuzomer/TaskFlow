@@ -1,6 +1,6 @@
 # TaskFlow
 
-A Laravel app for tasks, subtasks, and reports in one list. Records link to a project, topic, category, and person. Each install has its own database. Cloning the repo does not copy anyone else's tasks.
+A Laravel app for tasks, subtasks, and reports in one list. Records link to projects, topics, categories, and people. Each install has its own database. Cloning the repo does not copy anyone else's tasks.
 
 ## Tasks
 

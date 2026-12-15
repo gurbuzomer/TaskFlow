@@ -220,11 +220,11 @@ class ContextMentionTest extends TestCase
 
         $component = Livewire::actingAs($user)
             ->test(Flow::class)
-            ->set('categoryId', (string) $category->id)
+            ->set('categoryIds', [(string) $category->id])
             ->call('fillContextFromMention', 'project:'.$project->id);
 
-        $component->assertSet('projectId', '');
-        $component->assertSet('categoryId', (string) $category->id);
+        $component->assertSet('projectIds', []);
+        $component->assertSet('categoryIds', [(string) $category->id]);
     }
 
     public function test_an_entry_can_create_a_missing_person_project_or_topic(): void

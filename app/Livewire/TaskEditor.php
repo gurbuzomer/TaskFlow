@@ -4,11 +4,9 @@ namespace App\Livewire;
 
 use App\Enums\TaskStatus;
 use App\Livewire\Concerns\CreatesMentions;
-use App\Models\Category;
+use App\Livewire\Concerns\SelectsContext;
 use App\Models\Person;
-use App\Models\Project;
 use App\Models\Task;
-use App\Models\Topic;
 use Illuminate\Validation\Rule;
 use App\Services\ContextCatalog;
 use App\Services\EntryService;
@@ -19,6 +17,7 @@ use Livewire\Component;
 class TaskEditor extends Component
 {
     use CreatesMentions;
+    use SelectsContext;
 
     public bool $show = false;
 
@@ -28,11 +27,18 @@ class TaskEditor extends Component
 
     public string $status = 'todo';
 
-    public string $categoryId = '';
+    /** @var list<string> */
+    public array $categoryIds = [];
 
-    public string $projectId = '';
+    /** @var list<string> */
+    public array $projectIds = [];
 
-    public string $topicId = '';
+    /** @var list<string> */
+    public array $topicIds = [];
+
+    public string $context = '';
+
+    public string $contextQuery = '';
 
     public string $deadlineDate = '';
 
@@ -47,15 +53,17 @@ class TaskEditor extends Component
     #[On('edit-task')]
     public function open(int $taskId): void
     {
-        $task = Task::query()->findOrFail($taskId);
+        $task = Task::query()->with(Task::contextRelations())->findOrFail($taskId);
         $now = now();
 
         $this->taskId = $task->id;
         $this->title = $task->title;
         $this->status = $task->status->value;
-        $this->categoryId = (string) $task->category_id;
-        $this->projectId = $task->project_id ? (string) $task->project_id : '';
-        $this->topicId = $task->topic_id ? (string) $task->topic_id : '';
+        $this->categoryIds = array_map('strval', $task->contextIds('categories', 'category_id'));
+        $this->projectIds = array_map('strval', $task->contextIds('projects', 'project_id'));
+        $this->topicIds = array_map('strval', $task->contextIds('topics', 'topic_id'));
+        $this->context = '';
+        $this->contextQuery = '';
         $this->deadlineDate = $task->deadline_at?->format('Y-m-d') ?? '';
         $this->deadlineTime = $task->deadline_at?->format('H:i') ?? '';
         $this->note = (string) ($task->details ?? '');
@@ -80,9 +88,9 @@ class TaskEditor extends Component
             'occurredDate' => $this->occurredDate,
             'occurredTime' => $this->occurredTime,
             'note' => $this->note !== '' ? $this->note : null,
-            'categoryId' => $this->categoryId !== '' ? $this->categoryId : null,
-            'projectId' => $this->projectId !== '' ? $this->projectId : null,
-            'topicId' => $this->topicId !== '' ? $this->topicId : null,
+            'categoryIds' => $this->categoryIds,
+            'projectIds' => $this->projectIds,
+            'topicIds' => $this->topicIds,
         ], [
             'title' => ['required', 'string', 'max:500'],
             'status' => ['required', Rule::in(TaskStatus::values())],
@@ -91,12 +99,16 @@ class TaskEditor extends Component
             'occurredDate' => ['required', 'date'],
             'occurredTime' => ['required', 'date_format:H:i'],
             'note' => ['nullable', 'string', 'max:20000'],
-            'categoryId' => ['required', 'integer', Rule::exists('categories', 'id')],
-            'projectId' => ['nullable', 'integer', Rule::exists('projects', 'id')],
-            'topicId' => ['nullable', 'integer', Rule::exists('topics', 'id')],
+            'categoryIds' => ['required', 'array', 'min:1'],
+            'categoryIds.*' => ['integer', Rule::exists('categories', 'id')],
+            'projectIds' => ['array'],
+            'projectIds.*' => ['integer', Rule::exists('projects', 'id')],
+            'topicIds' => ['array'],
+            'topicIds.*' => ['integer', Rule::exists('topics', 'id')],
         ], [
             'title.required' => 'A title is required.',
-            'categoryId.required' => 'Choose a category.',
+            'categoryIds.required' => 'Choose a category.',
+            'categoryIds.min' => 'Choose a category.',
         ])->validate();
 
         $task = Task::query()->findOrFail($this->taskId);
@@ -112,9 +124,9 @@ class TaskEditor extends Component
             true,
             Carbon::parse($this->occurredDate.' '.$this->occurredTime),
             $this->note,
-            (int) $this->categoryId,
-            $this->projectId !== '' ? (int) $this->projectId : null,
-            $this->topicId !== '' ? (int) $this->topicId : null,
+            $this->selectedIds($this->categoryIds),
+            $this->selectedIds($this->projectIds),
+            $this->selectedIds($this->topicIds),
             true,
         );
 
@@ -125,35 +137,6 @@ class TaskEditor extends Component
     public function render()
     {
         return view('livewire.task-editor', [
-            'categories' => Category::query()
-                ->where(function ($query) {
-                    $query->where('is_active', true);
-                    if ($this->categoryId !== '') {
-                        $query->orWhere('id', $this->categoryId);
-                    }
-                })
-                ->orderBy('name')
-                ->get(),
-            'projects' => Project::query()
-                ->with('category')
-                ->where(function ($query) {
-                    $query->where('is_active', true);
-                    if ($this->projectId !== '') {
-                        $query->orWhere('id', $this->projectId);
-                    }
-                })
-                ->orderBy('name')
-                ->get(),
-            'topics' => Topic::query()
-                ->with('category')
-                ->where(function ($query) {
-                    $query->where('is_active', true);
-                    if ($this->topicId !== '') {
-                        $query->orWhere('id', $this->topicId);
-                    }
-                })
-                ->orderBy('name')
-                ->get(),
             'mentionPeople' => Person::catalog(),
             'mentionContexts' => app(ContextCatalog::class)->mentionCatalog(),
         ]);

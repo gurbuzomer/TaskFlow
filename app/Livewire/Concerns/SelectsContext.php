@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Project;
 use App\Models\Topic;
 use App\Services\ContextCatalog;
+use Livewire\Attributes\Computed;
 
 trait SelectsContext
 {
@@ -33,78 +34,121 @@ trait SelectsContext
 
     public function chooseContext(string $key): void
     {
-        $next = app(ContextCatalog::class)->applyChoice(
+        $next = app(ContextCatalog::class)->addChoice(
             $key,
-            $this->categoryId !== '' ? (int) $this->categoryId : null,
-            $this->projectId !== '' ? (int) $this->projectId : null,
-            $this->topicId !== '' ? (int) $this->topicId : null,
+            $this->selectedIds($this->categoryIds),
+            $this->selectedIds($this->projectIds),
+            $this->selectedIds($this->topicIds),
         );
 
-        $this->categoryId = $next['category_id'] ? (string) $next['category_id'] : '';
-        $this->projectId = $next['project_id'] ? (string) $next['project_id'] : '';
-        $this->topicId = $next['topic_id'] ? (string) $next['topic_id'] : '';
+        $this->categoryIds = array_map('strval', $next['category_ids']);
+        $this->projectIds = array_map('strval', $next['project_ids']);
+        $this->topicIds = array_map('strval', $next['topic_ids']);
         $this->context = '';
         $this->contextQuery = '';
         $this->resetErrorBag('context');
     }
 
-    public function clearSelection(string $type): void
+    public function clearSelection(string $type, int|string|null $id = null): void
     {
+        $id = (int) $id;
+
         if ($type === 'category') {
-            $this->categoryId = '';
+            $this->categoryIds = $this->withoutId($this->categoryIds, $id);
         } elseif ($type === 'project') {
-            $this->projectId = '';
+            $this->projectIds = $this->withoutId($this->projectIds, $id);
         } elseif ($type === 'topic') {
-            $this->topicId = '';
+            $this->topicIds = $this->withoutId($this->topicIds, $id);
         }
 
         $this->context = '';
     }
 
     /**
-     * @return list<array{type: string, label: string}>
+     * @return list<array{type: string, id: int, label: string}>
      */
     public function selectionChips(): array
     {
         $chips = [];
 
-        if ($this->categoryId !== '') {
-            $category = Category::query()->find($this->categoryId);
+        foreach ($this->selectedIds($this->categoryIds) as $id) {
+            $category = Category::query()->find($id);
 
             if ($category) {
-                $chips[] = ['type' => 'category', 'label' => 'Category · '.$category->name];
+                $chips[] = ['type' => 'category', 'id' => $id, 'label' => 'Category · '.$category->name];
             }
         }
 
-        if ($this->projectId !== '') {
-            $project = Project::query()->find($this->projectId);
+        foreach ($this->selectedIds($this->projectIds) as $id) {
+            $project = Project::query()->find($id);
 
             if ($project) {
-                $chips[] = ['type' => 'project', 'label' => 'Project · '.$project->name];
+                $chips[] = ['type' => 'project', 'id' => $id, 'label' => 'Project · '.$project->name];
             }
         }
 
-        if ($this->topicId !== '') {
-            $topic = Topic::query()->find($this->topicId);
+        foreach ($this->selectedIds($this->topicIds) as $id) {
+            $topic = Topic::query()->find($id);
 
             if ($topic) {
-                $chips[] = ['type' => 'topic', 'label' => 'Topic · '.$topic->name];
+                $chips[] = ['type' => 'topic', 'id' => $id, 'label' => 'Topic · '.$topic->name];
             }
         }
 
         if ($chips === [] && $this->context !== '') {
             $resolved = app(ContextCatalog::class)->resolve($this->context);
-            $chips[] = ['type' => 'context', 'label' => $resolved['label']];
+            $chips[] = ['type' => 'context', 'id' => 0, 'label' => $resolved['label']];
         }
 
         return $chips;
     }
 
+    #[Computed]
+    public function matches()
+    {
+        if (trim($this->contextQuery) === '') {
+            return collect();
+        }
+
+        return app(ContextCatalog::class)->search($this->contextQuery);
+    }
+
+    /**
+     * @param  list<int|string>  $ids
+     * @return list<int>
+     */
+    public function selectedIds(array $ids): array
+    {
+        $clean = [];
+
+        foreach ($ids as $id) {
+            $id = (int) $id;
+
+            if ($id > 0 && ! in_array($id, $clean, true)) {
+                $clean[] = $id;
+            }
+        }
+
+        return $clean;
+    }
+
+    /**
+     * @param  list<int|string>  $ids
+     * @return list<string>
+     */
+    private function withoutId(array $ids, int $id): array
+    {
+        return array_values(array_filter(
+            $ids,
+            fn ($value) => (int) $value !== $id,
+        ));
+    }
+
     private function contextIsEmpty(): bool
     {
-        return $this->categoryId === ''
-            && $this->projectId === ''
-            && $this->topicId === ''
+        return $this->categoryIds === []
+            && $this->projectIds === []
+            && $this->topicIds === []
             && $this->context === '';
     }
 }

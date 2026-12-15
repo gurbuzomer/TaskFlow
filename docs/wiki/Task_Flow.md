@@ -1,6 +1,6 @@
 # Task_Flow
 
-**Summary:** The flow page lists task groups and, at the bottom, reports. Search and a time range narrow the list. Export sends that visible list as a PDF or by email. Subtasks and details are chosen in the export window.
+**Summary:** The flow page lists task groups and, at the bottom, reports. A task or report can carry any number of categories, projects, and topics. Search and a time range narrow the list. Export sends that visible list as a PDF or by email. Subtasks and details are chosen in the export window.
 **Libraries:** Livewire, Alpine, Flux
 **Links:** [[Index]], [[Application]], [[Taxonomy]]
 
@@ -14,7 +14,7 @@ Collapse groups and Expand groups open or close every task group and the Reports
 
 Meeting uses the same table and starts with subtasks closed. Collapse and Expand on a group affect only that group's subtasks. That choice lasts while the tab is open and is separate from the Tasks page.
 
-The search box keeps rows whose title, details, context, status, or report text match as you type. A matching subtask stays with its root. The time range is All time, 1 year, 6 months, 1 month, 2 weeks, or 1 week. A task, subtask, or report appears when it has activity (`occurred_at`) or an update (`updated_at`) inside the range. With no session choice, the page uses the default on the [[Taxonomy]] Settings tab. That default is 6 months.
+The search box keeps rows whose title, details, context, status, or report text match as you type. A matching subtask stays with its root. The time range is All time, 1 year, 6 months, 3 months, 2 months, 1 month, 2 weeks, or 1 week. A task, subtask, or report appears when it has activity (`occurred_at`) or an update (`updated_at`) inside the range. With no session choice, the page uses the default on the [[Taxonomy]] Settings tab. That default is 6 months.
 
 In Reports, the title also covers the Status and Deadline columns. The copy button next to the date copies the report title.
 
@@ -22,7 +22,7 @@ Right-clicking a task row opens a menu. Set Critical puts a red exclamation mark
 
 A `#` project or topic in a title is painted with that record's color. An `@` person link stays blue. The first color of a new project or topic is the default on the [[Taxonomy]] Settings tab.
 
-Details do not sit under the list row. Hovering the title shows the full title and the details. A long project, category, or topic name is cut with `...` in its column. Hover shows the full name. With the default Table view on the [[Taxonomy]] Settings tab, those three sit together in one **Tags** column. The column grows to the sum of the longest project, category, and topic labels on the page. Labels use their own width. A missing kind does not leave a gap. Separate columns brings the three columns back. Meeting uses the same table. The title column takes the remaining width. If the window is too narrow, the row wraps. The edit window opens saved details in the Details box. The task page shows the title and details, with activity under them.
+Details do not sit under the list row. Hovering the title shows the full title and the details. A long project, category, or topic name is cut with `...` in its column. Hover shows the full name. With the default Table view on the [[Taxonomy]] Settings tab, every project, category, and topic sits together in one **Tags** column. The column grows to the sum of the widest set of each kind on the page. Labels use their own width. A missing kind does not leave a gap. Separate columns brings the three columns back, and each cell lists every tag of that kind. Meeting uses the same table. The title column takes the remaining width. If the window is too narrow, the row wraps. The edit window opens saved details in the Details box. The task page shows the title and details, with activity under them.
 
 ## Export
 
@@ -32,6 +32,10 @@ Export takes the tasks and reports visible on the page. Search, the time range, 
 
 The new task or report window does not close when the empty area is clicked. It closes with Cancel. A new row can be a task or a report. `@` in Entry picks a person. `#` picks a project, topic, or category. If Context is empty, that choice is written into Context. If Context is already filled, a later choice does not replace it. A person, project, or topic that is not in the list can be created from the menu. A new project or topic is saved without a category. Choosing one `#` project, topic, or category closes the suggestions. The rest of the sentence does not suggest a new record. The next `#` opens the list again.
 
-The subtask row in the Tasks table uses the same menu. The box opened with `+` offers `@` and `#` suggestions and create. The chosen text is written into the subtask title. The subtask keeps the parent's category, project, and topic. The title in the task edit window uses the same menu. Category, project, and topic are already filled, so a `#` choice does not change those boxes. The text is added to the title.
+The subtask row in the Tasks table uses the same menu. The box opened with `+` offers `@` and `#` suggestions and create. The chosen text is written into the subtask title. The subtask keeps every category, project, and topic on the parent. The title in the task edit window uses the same menu. Categories, projects, and topics are already filled, so a `#` choice does not change those chips. The text is added to the title.
 
-Saving a task requires a category. A report can be saved with only a project or only a topic. A topic can also sit beside another category, the same way a project can. The details box shows list marks. With the cursor in a table, rows and columns can be added or removed. Clear deletes the whole detail after confirmation.
+Saving a task requires at least one category. A report can be saved with only a project or only a topic. Each of those can be added more than once: choosing another category, project, or topic adds a chip instead of replacing the one already there. A project or topic from another category can sit beside any categories already chosen. If no category is selected yet, choosing a project or topic that has a category adds that category.
+
+The Report action on a task row opens a new report with that task already chosen. Its categories, projects, and topics are selected too. On Tasks the window opens in place. On Meeting and history pages the same action opens Tasks with that report ready.
+
+The details box shows list marks. With the cursor in a table, rows and columns can be added or removed. Clear deletes the whole detail after confirmation.

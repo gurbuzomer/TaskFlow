@@ -1,6 +1,6 @@
 # Application
 
-**Summary:** TaskFlow stores task and report rows with a category, project, and topic. A signed-in user opens the flow, history, stats, meeting, and manage pages.
+**Summary:** TaskFlow stores task and report rows with categories, projects, and topics. A signed-in user opens the flow, history, stats, meeting, and manage pages.
 **Libraries:** Laravel 12, Livewire 3, Volt, Flux, Alpine, Sail
 **Links:** [[Index]], [[Task_Flow]], [[Taxonomy]], [[Test_Setup]]
 

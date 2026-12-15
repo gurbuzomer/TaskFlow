@@ -40,14 +40,14 @@ class PersonHistory extends Component
             ->pluck('task_id');
 
         $tasks = Task::query()
-            ->with(['category', 'project', 'topic'])
+            ->with(Task::contextRelations())
             ->orderByDesc('updated_at')
             ->get()
             ->filter(fn (Task $task) => PersonName::appearsIn($task->title."\n".RichText::plain((string) $task->details), $name) || $notedTaskIds->contains($task->id))
             ->values();
 
         $reports = Activity::query()
-            ->with(['category', 'project', 'topic'])
+            ->with(Activity::contextRelations())
             ->where('kind', ActivityKind::Movement)
             ->orderByDesc('occurred_at')
             ->orderByDesc('id')

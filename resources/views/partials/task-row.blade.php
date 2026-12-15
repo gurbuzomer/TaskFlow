@@ -6,6 +6,7 @@
     $draggable = $draggable ?? false;
     $groupId = $groupId ?? null;
     $tagView = $tagView ?? false;
+    $reportHere = $reportHere ?? false;
 @endphp
 
 <div
@@ -76,7 +77,7 @@
             </button>
         @endif
         @php
-            $titleHtml = \App\Support\MentionLinks::format($task->title, $mentionLinks, $task->project_id, $task->topic_id);
+            $titleHtml = \App\Support\MentionLinks::format($task->title, $mentionLinks, $task->contextIds('projects', 'project_id'), $task->contextIds('topics', 'topic_id'));
         @endphp
         @if ($task->is_critical)
             @include('partials.critical-mark')
@@ -106,7 +107,8 @@
         @endif
         @if ($showToggle)
             @php
-                [$badgeInk] = \App\Support\TagColor::pair($task->category?->color, $task->category?->name ?? '');
+                $badgeCategory = $task->linkedCategories()->first();
+                [$badgeInk] = \App\Support\TagColor::pair($badgeCategory?->color, $badgeCategory?->name ?? '');
             @endphp
             <button type="button" class="task-row__twist" style="background: {{ $badgeInk }}; color: #fff;" x-on:click="setOpen(!open)" x-bind:aria-expanded="open ? 'true' : 'false'" aria-label="Sub-tasks" title="Sub-tasks">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="7 3.5 11 17" stroke-width="2.6" stroke="currentColor" aria-hidden="true" x-bind:style="open ? 'transform: rotate(90deg)' : ''"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg>
@@ -123,39 +125,15 @@
     @if ($tagView)
         @include('partials.context-tags', ['record' => $task, 'actions' => $actions])
     @else
-    <div class="task-row__cell {{ $task->project ? '' : 'task-row__cell--blank' }}" role="cell">
-        @if ($task->project)
-            @if ($actions)
-                <a href="{{ route('projects.history', $task->project) }}" wire:navigate style="color: inherit; text-decoration: none;">@include('partials.color-tag', ['name' => $task->project->name, 'color' => $task->project->color])</a>
+    @foreach (['project' => $task->linkedProjects(), 'category' => $task->linkedCategories(), 'topic' => $task->linkedTopics()] as $type => $items)
+        <div class="task-row__cell {{ $items->isNotEmpty() ? '' : 'task-row__cell--blank' }}" role="cell">
+            @if ($items->isNotEmpty())
+                <span class="task-row__taglist">@include('partials.tag-pills', ['items' => $items, 'type' => $type, 'actions' => $actions])</span>
             @else
-                @include('partials.color-tag', ['name' => $task->project->name, 'color' => $task->project->color])
+                —
             @endif
-        @else
-            —
-        @endif
-    </div>
-    <div class="task-row__cell {{ $task->category ? '' : 'task-row__cell--blank' }}" role="cell">
-        @if ($task->category)
-            @if ($actions)
-                <a href="{{ route('categories.history', $task->category) }}" wire:navigate style="color: inherit; text-decoration: none;">@include('partials.color-tag', ['name' => $task->category->name, 'color' => $task->category->color])</a>
-            @else
-                @include('partials.color-tag', ['name' => $task->category->name, 'color' => $task->category->color])
-            @endif
-        @else
-            —
-        @endif
-    </div>
-    <div class="task-row__cell {{ $task->topic ? '' : 'task-row__cell--blank' }}" role="cell">
-        @if ($task->topic)
-            @if ($actions)
-                <a href="{{ route('topics.history', $task->topic) }}" wire:navigate style="color: inherit; text-decoration: none;">@include('partials.color-tag', ['name' => $task->topic->name, 'color' => $task->topic->color])</a>
-            @else
-                @include('partials.color-tag', ['name' => $task->topic->name, 'color' => $task->topic->color])
-            @endif
-        @else
-            —
-        @endif
-    </div>
+        </div>
+    @endforeach
     @endif
     <div class="task-row__cell {{ $actions ? '' : 'task-row__cell--blank' }}" role="cell">
         @if ($actions)
@@ -164,6 +142,15 @@
                     <button type="button" class="task-row__icon" x-on:click="adding = true; setOpen(true); $nextTick(() => $nextTick(() => $root.querySelector('.task-row__draft')?.focus()))" aria-label="Add sub-task" title="Add sub-task">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
                     </button>
+                @endif
+                @if ($reportHere)
+                    <button type="button" class="task-row__icon" wire:click="openReportForTask({{ (int) $task->id }})" aria-label="Report" title="Report">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m3.75 9v6m3-3H9m1.5-12H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" /></svg>
+                    </button>
+                @else
+                    <a href="{{ route('flow', ['report' => $task->id]) }}" wire:navigate class="task-row__icon" aria-label="Report" title="Report">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m3.75 9v6m3-3H9m1.5-12H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" /></svg>
+                    </a>
                 @endif
                 <button type="button" class="task-row__icon" wire:click="$dispatch('edit-task', { taskId: {{ $task->id }} })" aria-label="Edit" title="Edit">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" /></svg>

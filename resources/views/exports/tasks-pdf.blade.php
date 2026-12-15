@@ -3,7 +3,7 @@
     $hex = function (?string $color): ?string {
         return is_string($color) && preg_match('/^#[0-9A-Fa-f]{6}$/', $color) ? $color : null;
     };
-    $linked = function (string $text, ?int $projectId, ?int $topicId) use ($links): string {
+    $linked = function (string $text, int|array|null $projectId, int|array|null $topicId) use ($links): string {
         return str_replace(
             ' wire:navigate',
             '',
@@ -85,18 +85,18 @@
                                 $details = $expandDetails ? \App\Support\RichText::clean($row->details) : '';
                             @endphp
                             <tr @class(['sub' => $row->id !== $task->id])>
-                                <td class="title">{!! $linked($row->title, $row->project_id, $row->topic_id) !!}</td>
+                                <td class="title">{!! $linked($row->title, $row->contextIds('projects', 'project_id'), $row->contextIds('topics', 'topic_id')) !!}</td>
                                 <td>
                                     <span class="status" @if($ink && $background) style="color: {{ $ink }}; background: {{ $background }};" @endif>{{ $row->status->label() }}</span>
                                 </td>
                                 <td @class(['late' => $row->isOverdue()])>{{ $row->deadline_at?->format('Y-m-d') ?? '—' }}</td>
-                                @foreach (['project', 'category', 'topic'] as $kind)
+                                @foreach (['linkedProjects', 'linkedCategories', 'linkedTopics'] as $kind)
                                     <td>
-                                        @if ($row->{$kind})
-                                            <span @if($hex($row->{$kind}->color)) style="color: {{ $hex($row->{$kind}->color) }}; font-weight: 700;" @endif>{{ $row->{$kind}->name }}</span>
-                                        @else
+                                        @forelse ($row->{$kind}() as $item)
+                                            <span @if($hex($item->color)) style="color: {{ $hex($item->color) }}; font-weight: 700;" @endif>{{ $item->name }}</span>@if (! $loop->last), @endif
+                                        @empty
                                             —
-                                        @endif
+                                        @endforelse
                                     </td>
                                 @endforeach
                             </tr>
@@ -134,15 +134,15 @@
                             $details = $expandDetails ? \App\Support\RichText::clean(data_get($report->meta, 'details')) : '';
                         @endphp
                         <tr>
-                            <td class="title">{!! $linked($report->body, $report->project_id, $report->topic_id) !!}</td>
+                            <td class="title">{!! $linked($report->body, $report->contextIds('projects', 'project_id'), $report->contextIds('topics', 'topic_id')) !!}</td>
                             <td>{{ $report->occurred_at->format('Y-m-d H:i') }}</td>
-                            @foreach (['project', 'category', 'topic'] as $kind)
+                            @foreach (['linkedProjects', 'linkedCategories', 'linkedTopics'] as $kind)
                                 <td>
-                                    @if ($report->{$kind})
-                                        <span @if($hex($report->{$kind}->color)) style="color: {{ $hex($report->{$kind}->color) }}; font-weight: 700;" @endif>{{ $report->{$kind}->name }}</span>
-                                    @else
+                                    @forelse ($report->{$kind}() as $item)
+                                        <span @if($hex($item->color)) style="color: {{ $hex($item->color) }}; font-weight: 700;" @endif>{{ $item->name }}</span>@if (! $loop->last), @endif
+                                    @empty
                                         —
-                                    @endif
+                                    @endforelse
                                 </td>
                             @endforeach
                         </tr>

@@ -33,7 +33,7 @@ class StatsReport
     public function snapshot(): array
     {
         $tasks = $this->tasks()
-            ->with(['category', 'project', 'topic'])
+            ->with(Task::contextRelations())
             ->get();
 
         $open = $tasks->filter(fn (Task $task) => $task->status->isActive())->values();

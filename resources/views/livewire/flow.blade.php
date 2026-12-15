@@ -55,23 +55,8 @@
         <x-rich-note :value="$note" />
         @error('note') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
 
-        <div>
-            <flux:input wire:model.live.debounce.200ms="contextQuery" label="Context" placeholder="Search a category, project, or topic" />
-            <p class="mt-1 text-xs text-zinc-500">A project or topic can stand alone, or sit with any category. A # in the entry fills this when it is empty.</p>
-            @include('partials.context-chips', ['chips' => $this->selectionChips()])
-            @error('context') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
-            @if (trim($contextQuery) !== '')
-                <div class="mt-2 max-h-40 space-y-1 overflow-auto">
-                    @foreach ($this->matches as $match)
-                        <button type="button" wire:click="chooseContext('{{ $match['key'] }}')" class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm hover:bg-zinc-100 dark:hover:bg-zinc-800">
-                            <span>{{ $match['label'] }}</span>
-                            <span class="text-xs text-zinc-500">{{ $match['type_label'] }}{{ $match['hint'] ? ' · '.$match['hint'] : '' }}</span>
-                        </button>
-                    @endforeach
-                </div>
-            @endif
-            <button type="button" x-on:click="creating = true" class="mt-2 text-sm font-medium text-zinc-700 dark:text-zinc-200">Create a context</button>
-        </div>
+        @include('partials.context-picker', ['hint' => 'Add as many categories, projects, and topics as you need. A task needs at least one category. A project or topic can stand alone, or sit with any category. A # in the entry fills this when it is empty.'])
+        <button type="button" x-on:click="creating = true" class="text-sm font-medium text-zinc-700 dark:text-zinc-200">Create a context</button>
 
         <div class="when-grid">
             <flux:input wire:model="occurredDate" type="date" label="Date" />
@@ -287,5 +272,6 @@
         'foldable' => true,
         'foldKey' => 'flow-group',
         'wideReports' => true,
+        'reportHere' => true,
     ])
 </div>

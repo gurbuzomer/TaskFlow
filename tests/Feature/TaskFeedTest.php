@@ -57,6 +57,8 @@ class TaskFeedTest extends TestCase
             ->assertSee('Expand sub-tasks')
             ->assertSee('Copy report')
             ->assertSee('task-group--reports', false)
+            ->assertSee('3 months')
+            ->assertSee('2 months')
             ->assertSee('2 weeks')
             ->assertSee('1 week')
             ->assertSee('Eski kabuk')

@@ -23,6 +23,8 @@ This skeleton was created on 2026-12-08. Individual class and Blade files are no
 
 ## Changelog
 
+- 2026-12-15 — The Tasks time range includes 3 months and 2 months. [[Task_Flow]] [[Taxonomy]]
+- 2026-12-15 — A task or report can hold any number of categories, projects, and topics. The Report action on a task opens a report with that task and its tags already selected. [[Task_Flow]] [[Taxonomy]]
 - 2026-12-10 — Manage list tabs share the Settings card, field, and color chip. Behavior is unchanged. [[Taxonomy]]
 - 2026-12-10 — Categories, projects, and topics can be deleted from Manage. Tasks and reports stay; the deleted tag is cleared. [[Taxonomy]]
 - 2026-12-10 — README shows the Tasks and Manage screenshots. [[Application]]

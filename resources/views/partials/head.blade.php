@@ -63,7 +63,7 @@
             grid-template-columns: none; min-width: 0; padding: 10px 12px;
         }
         .task-row__cell { width: auto; min-height: 0; padding: 0; border-left: 0; justify-content: flex-start; }
-        .task-row__name { order: 1; flex: 1 1 calc(100% - 7.5rem); min-width: 0; padding-left: 0; }
+        .task-row__name { order: 1; flex: 1 1 calc(100% - 10rem); min-width: 0; padding-left: 0; }
         .task-row--sub .task-row__name { padding-left: 1.15rem; }
         .task-row > .task-row__cell:last-child:not(.task-row__name) { order: 2; flex: 0 0 auto; margin-left: auto; }
         .task-row__cell:not(.task-row__name):not(:last-child) { order: 3; flex: 0 1 auto; max-width: 100%; min-width: 0; }

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\TaskStatus;
+use App\Models\Concerns\HasContextTags;
 use App\Support\Elapsed;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -11,6 +12,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Task extends Model
 {
+    use HasContextTags;
+
     protected $fillable = [
         'parent_id',
         'task_group_id',
@@ -74,21 +77,6 @@ class Task extends Model
         return $this->hasMany(self::class, 'parent_id')->orderBy('id');
     }
 
-    public function category(): BelongsTo
-    {
-        return $this->belongsTo(Category::class);
-    }
-
-    public function project(): BelongsTo
-    {
-        return $this->belongsTo(Project::class);
-    }
-
-    public function topic(): BelongsTo
-    {
-        return $this->belongsTo(Topic::class);
-    }
-
     public function activities(): HasMany
     {
         return $this->hasMany(Activity::class);
@@ -133,12 +121,4 @@ class Task extends Model
         return $this->children->every(fn (self $child) => ! $child->status->isActive());
     }
 
-    public function contextLabel(): string
-    {
-        return collect([
-            $this->category?->name,
-            $this->project?->name,
-            $this->topic?->name,
-        ])->filter()->implode(' · ');
-    }
 }

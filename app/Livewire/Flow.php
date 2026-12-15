@@ -49,11 +49,14 @@ class Flow extends Component
 
     public string $contextQuery = '';
 
-    public string $categoryId = '';
+    /** @var list<string> */
+    public array $categoryIds = [];
 
-    public string $projectId = '';
+    /** @var list<string> */
+    public array $projectIds = [];
 
-    public string $topicId = '';
+    /** @var list<string> */
+    public array $topicIds = [];
 
     public string $deadlineDate = '';
 
@@ -112,6 +115,12 @@ class Flow extends Component
             ? $storedFrame
             : TaskWindow::stored();
         $this->taskGroupId = (string) (TaskGroup::defaultId() ?? '');
+        $reportTask = request()->integer('report');
+
+        if ($reportTask > 0) {
+            $this->openReportForTask($reportTask);
+            $this->js('history.replaceState({}, "", '.json_encode(route('flow')).')');
+        }
     }
 
     public function updatedTimeframe(): void
@@ -134,7 +143,7 @@ class Flow extends Component
 
     public function openComposer(string $type): void
     {
-        $this->reset('body', 'note', 'deadlineDate', 'deadlineTime', 'taskId', 'taskQuery', 'context', 'contextQuery', 'categoryId', 'projectId', 'topicId', 'createName', 'createCategoryId', 'createCategoryName');
+        $this->reset('body', 'note', 'deadlineDate', 'deadlineTime', 'taskId', 'taskQuery', 'context', 'contextQuery', 'categoryIds', 'projectIds', 'topicIds', 'createName', 'createCategoryId', 'createCategoryName');
         $this->creating = false;
         $this->createType = 'category';
         $this->lineType = $type;
@@ -151,10 +160,25 @@ class Flow extends Component
 
     public function clearContext(): void
     {
-        $this->categoryId = '';
-        $this->projectId = '';
-        $this->topicId = '';
+        $this->categoryIds = [];
+        $this->projectIds = [];
+        $this->topicIds = [];
         $this->context = '';
+    }
+
+    public function openReportForTask(int $taskId): void
+    {
+        $task = Task::query()->with(Task::contextRelations())->find($taskId);
+
+        if ($task === null) {
+            return;
+        }
+
+        $this->openComposer('movement');
+        $this->taskId = $task->id;
+        $this->categoryIds = array_map('strval', $task->contextIds('categories', 'category_id'));
+        $this->projectIds = array_map('strval', $task->contextIds('projects', 'project_id'));
+        $this->topicIds = array_map('strval', $task->contextIds('topics', 'topic_id'));
     }
 
     public function chooseTask(int $taskId): void
@@ -206,15 +230,15 @@ class Flow extends Component
         $occurredAt = Carbon::parse($this->occurredDate.' '.$this->occurredTime);
         $resolved = $this->pickedContext();
 
-        if ($this->lineType === 'task' && empty($resolved['category_id'])) {
+        if ($this->lineType === 'task' && $resolved['category_ids'] === []) {
             throw ValidationException::withMessages([
-                'context' => ($resolved['project_id'] || $resolved['topic_id'])
+                'context' => ($resolved['project_ids'] !== [] || $resolved['topic_ids'] !== [])
                     ? 'Choose a category.'
                     : 'Choose a category, project, or topic.',
             ]);
         }
 
-        if ($this->lineType !== 'task' && ! $this->taskId && empty($resolved['category_id']) && empty($resolved['project_id']) && empty($resolved['topic_id'])) {
+        if ($this->lineType !== 'task' && ! $this->taskId && $resolved['category_ids'] === [] && $resolved['project_ids'] === [] && $resolved['topic_ids'] === []) {
             throw ValidationException::withMessages([
                 'context' => 'Choose a category, project, or topic.',
             ]);
@@ -238,9 +262,9 @@ class Flow extends Component
             app(EntryService::class)->recordTask(
                 trim($this->body),
                 $occurredAt,
-                $resolved['category_id'],
-                $resolved['project_id'],
-                $resolved['topic_id'],
+                $resolved['category_ids'],
+                $resolved['project_ids'],
+                $resolved['topic_ids'],
                 $deadline,
                 null,
                 $this->note,
@@ -250,9 +274,9 @@ class Flow extends Component
             app(EntryService::class)->recordMovement(
                 trim($this->body),
                 $occurredAt,
-                $resolved['category_id'] ?? null,
-                $resolved['project_id'] ?? null,
-                $resolved['topic_id'] ?? null,
+                $resolved['category_ids'],
+                $resolved['project_ids'],
+                $resolved['topic_ids'],
                 $this->taskId,
                 $this->note,
             );
@@ -263,16 +287,6 @@ class Flow extends Component
         $this->creating = false;
         $this->composerOpen = false;
         $this->notice = 'Saved.';
-    }
-
-    #[Computed]
-    public function matches()
-    {
-        if (trim($this->contextQuery) === '') {
-            return collect();
-        }
-
-        return app(ContextCatalog::class)->search($this->contextQuery);
     }
 
     #[Computed]
@@ -492,24 +506,28 @@ class Flow extends Component
     }
 
     /**
-     * @return array{category_id: ?int, project_id: ?int, topic_id: ?int, label?: string}
+     * @return array{category_ids: list<int>, project_ids: list<int>, topic_ids: list<int>}
      */
     private function pickedContext(): array
     {
-        $hasIds = $this->categoryId !== '' || $this->projectId !== '' || $this->topicId !== '';
+        $categoryIds = $this->selectedIds($this->categoryIds);
+        $projectIds = $this->selectedIds($this->projectIds);
+        $topicIds = $this->selectedIds($this->topicIds);
 
-        if (! $hasIds && $this->context !== '') {
-            return app(ContextCatalog::class)->resolve($this->context);
+        if ($categoryIds === [] && $projectIds === [] && $topicIds === [] && $this->context !== '') {
+            $resolved = app(ContextCatalog::class)->resolve($this->context);
+
+            return [
+                'category_ids' => array_values(array_filter([$resolved['category_id']])),
+                'project_ids' => array_values(array_filter([$resolved['project_id']])),
+                'topic_ids' => array_values(array_filter([$resolved['topic_id']])),
+            ];
         }
 
-        $categoryId = $this->categoryId !== '' ? (int) $this->categoryId : null;
-        $projectId = $this->projectId !== '' ? (int) $this->projectId : null;
-        $topicId = $this->topicId !== '' ? (int) $this->topicId : null;
-
         return [
-            'category_id' => $categoryId,
-            'project_id' => $projectId,
-            'topic_id' => $topicId,
+            'category_ids' => $categoryIds,
+            'project_ids' => $projectIds,
+            'topic_ids' => $topicIds,
         ];
     }
 }

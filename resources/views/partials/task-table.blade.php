@@ -12,6 +12,7 @@
     $wideReports = $wideReports ?? false;
     $searchMiss = $searchMiss ?? false;
     $tasks = $tasks ?? collect();
+    $reportHere = $reportHere ?? false;
     $tagView = \App\Support\ContextView::tags();
     $contextHeaders = $tagView ? ['Tags'] : ['Project', 'Category', 'Topic'];
     $columns = ['Title', 'Status', 'Deadline', ...$contextHeaders, 'Actions'];
@@ -68,8 +69,9 @@
 
 @once
     <style>
-        .task-group { --ts-cols: minmax(180px, 1.5fr) 158px 118px 130px 140px 110px 7.5rem; min-width: 0; max-width: 100%; }
-        .task-group.task-group--tags { --tag-gap: 4px; --ts-tags: max-content; --ts-cols: minmax(180px, 1fr) 158px 118px var(--ts-tags) 7.5rem; }
+        .task-group { --ts-cols: minmax(180px, 1.5fr) 158px 118px 130px 140px 110px 10rem; min-width: 0; max-width: 100%; }
+        .task-group.task-group--tags { --tag-gap: 4px; --ts-tags: max-content; --ts-cols: minmax(180px, 1fr) 158px 118px var(--ts-tags) 10rem; }
+        .task-row__taglist { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; justify-content: center; }
         .task-group__head > span.is-tags { text-align: left; padding-left: 12px; }
         .task-group__head, .task-row { width: 100%; min-width: 0; }
         .task-group__head > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -350,6 +352,7 @@
                     'showAdd' => $actions && $task->parent_id === null,
                     'draggable' => $draggable && $task->parent_id === null,
                     'groupId' => $section['id'],
+                    'reportHere' => $reportHere,
                 ])
                 <div @if($expandSubtasks) x-show="open" @else x-show="open" x-cloak @endif>
                     @foreach ($children as $child)
@@ -360,6 +363,7 @@
                             'sub' => true,
                             'showToggle' => false,
                             'showAdd' => false,
+                            'reportHere' => $reportHere,
                         ])
                     @endforeach
                 </div>
@@ -446,7 +450,7 @@
                 <div class="task-row" role="row" wire:key="report-row-{{ $report->id }}">
                     <div class="task-row__cell task-row__name {{ $wideReports ? 'is-wide' : '' }}" role="cell">
                         @php
-                            $reportTitle = \App\Support\MentionLinks::format($report->body, $mentionLinks, $report->project_id, $report->topic_id);
+                            $reportTitle = \App\Support\MentionLinks::format($report->body, $mentionLinks, $report->contextIds('projects', 'project_id'), $report->contextIds('topics', 'topic_id'));
                         @endphp
                         <span class="task-row__title">{!! $reportTitle !!}</span>
                         <span class="task-row__when">{{ $report->occurred_at->format('Y-m-d H:i') }}</span>
@@ -491,39 +495,15 @@
                     @if ($tagView)
                         @include('partials.context-tags', ['record' => $report, 'actions' => $actions])
                     @else
-                    <div class="task-row__cell {{ $report->project ? '' : 'task-row__cell--blank' }}" role="cell">
-                        @if ($report->project)
-                            @if ($actions)
-                                <a href="{{ route('projects.history', $report->project) }}" wire:navigate style="color: inherit; text-decoration: none;">@include('partials.color-tag', ['name' => $report->project->name, 'color' => $report->project->color])</a>
+                    @foreach (['project' => $report->linkedProjects(), 'category' => $report->linkedCategories(), 'topic' => $report->linkedTopics()] as $type => $items)
+                        <div class="task-row__cell {{ $items->isNotEmpty() ? '' : 'task-row__cell--blank' }}" role="cell">
+                            @if ($items->isNotEmpty())
+                                <span class="task-row__taglist">@include('partials.tag-pills', ['items' => $items, 'type' => $type, 'actions' => $actions])</span>
                             @else
-                                @include('partials.color-tag', ['name' => $report->project->name, 'color' => $report->project->color])
+                                —
                             @endif
-                        @else
-                            —
-                        @endif
-                    </div>
-                    <div class="task-row__cell {{ $report->category ? '' : 'task-row__cell--blank' }}" role="cell">
-                        @if ($report->category)
-                            @if ($actions)
-                                <a href="{{ route('categories.history', $report->category) }}" wire:navigate style="color: inherit; text-decoration: none;">@include('partials.color-tag', ['name' => $report->category->name, 'color' => $report->category->color])</a>
-                            @else
-                                @include('partials.color-tag', ['name' => $report->category->name, 'color' => $report->category->color])
-                            @endif
-                        @else
-                            —
-                        @endif
-                    </div>
-                    <div class="task-row__cell {{ $report->topic ? '' : 'task-row__cell--blank' }}" role="cell">
-                        @if ($report->topic)
-                            @if ($actions)
-                                <a href="{{ route('topics.history', $report->topic) }}" wire:navigate style="color: inherit; text-decoration: none;">@include('partials.color-tag', ['name' => $report->topic->name, 'color' => $report->topic->color])</a>
-                            @else
-                                @include('partials.color-tag', ['name' => $report->topic->name, 'color' => $report->topic->color])
-                            @endif
-                        @else
-                            —
-                        @endif
-                    </div>
+                        </div>
+                    @endforeach
                     @endif
                     <div class="task-row__cell {{ $actions ? '' : 'task-row__cell--blank' }}" role="cell">
                         @if ($actions)
@@ -583,18 +563,24 @@
                     return;
                 }
 
-                const maxes = { project: 0, category: 0, topic: 0 };
-                groups.forEach((group) => {
-                    types.forEach((type) => {
-                        group.querySelectorAll('[data-tag="' + type + '"] .color-tag').forEach((tag) => {
-                            maxes[type] = Math.max(maxes[type], chipWidth(tag));
-                        });
-                    });
-                });
-
                 const sample = document.querySelector('.task-group--tags .task-row__tags');
                 const styles = sample ? getComputedStyle(sample) : null;
                 const gap = styles ? parseFloat(styles.columnGap) || 0 : 4;
+                const maxes = { project: 0, category: 0, topic: 0 };
+                groups.forEach((group) => {
+                    group.querySelectorAll('.task-row__tags').forEach((cell) => {
+                        types.forEach((type) => {
+                            const chips = [...cell.querySelectorAll('[data-tag="' + type + '"] .color-tag')];
+
+                            if (chips.length === 0) {
+                                return;
+                            }
+
+                            const width = chips.reduce((total, tag) => total + chipWidth(tag), 0);
+                            maxes[type] = Math.max(maxes[type], width + gap * (chips.length - 1));
+                        });
+                    });
+                });
                 const pad = styles ? (parseFloat(styles.paddingLeft) || 0) + (parseFloat(styles.paddingRight) || 0) : 24;
                 const border = styles ? (parseFloat(styles.borderLeftWidth) || 0) + (parseFloat(styles.borderRightWidth) || 0) : 1;
                 const active = types.filter((type) => maxes[type] > 0);

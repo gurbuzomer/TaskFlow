@@ -24,39 +24,7 @@
                     @endforeach
                 </div>
             </div>
-            <div class="grid gap-3">
-                <label class="grid gap-1 text-sm">
-                    <span class="text-zinc-500">Category</span>
-                    <select wire:model.live="categoryId" class="rounded-lg border border-zinc-200 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-950">
-                        @foreach ($categories as $category)
-                            <option value="{{ $category->id }}">{{ $category->name }}</option>
-                        @endforeach
-                    </select>
-                </label>
-                @error('categoryId') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
-                <div class="grid grid-cols-2 gap-3">
-                    <label class="grid gap-1 text-sm">
-                        <span class="text-zinc-500">Project</span>
-                        <select wire:model="projectId" class="rounded-lg border border-zinc-200 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-950">
-                            <option value="">None</option>
-                            @foreach ($projects as $project)
-                                <option value="{{ $project->id }}">{{ $project->name }}{{ $project->category ? ' · '.$project->category->name : '' }}</option>
-                            @endforeach
-                        </select>
-                    </label>
-                    <label class="grid gap-1 text-sm">
-                        <span class="text-zinc-500">Topic</span>
-                        <select wire:model="topicId" class="rounded-lg border border-zinc-200 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-950">
-                            <option value="">None</option>
-                            @foreach ($topics as $topic)
-                                <option value="{{ $topic->id }}">{{ $topic->name }}{{ $topic->category ? ' · '.$topic->category->name : '' }}</option>
-                            @endforeach
-                        </select>
-                    </label>
-                </div>
-                @error('projectId') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
-                @error('topicId') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
-            </div>
+            @include('partials.context-picker', ['hint' => 'Add as many categories, projects, and topics as you need. A task needs at least one category.'])
             <div class="when-grid">
                 <flux:input wire:model="deadlineDate" type="date" label="Deadline" />
                 <flux:input wire:model="deadlineTime" type="time" label="Time" />

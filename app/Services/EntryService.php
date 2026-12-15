@@ -20,27 +20,30 @@ class EntryService
     public function recordTask(
         string $body,
         CarbonInterface $occurredAt,
-        int $categoryId,
-        ?int $projectId,
-        ?int $topicId,
+        int|array|null $categoryId,
+        int|array|null $projectId,
+        int|array|null $topicId,
         ?CarbonInterface $deadline,
         ?int $parentId = null,
         ?string $note = null,
         ?int $taskGroupId = null,
     ): Activity {
-        $this->assertTopic($topicId);
+        $categoryIds = $this->idList($categoryId);
+        $projectIds = $this->idList($projectId);
+        $topicIds = $this->idList($topicId);
+        $this->assertTagIds($categoryIds, $projectIds, $topicIds);
         $note = RichText::clean($note);
 
-        return DB::transaction(function () use ($body, $occurredAt, $categoryId, $projectId, $topicId, $deadline, $parentId, $note, $taskGroupId) {
+        return DB::transaction(function () use ($body, $occurredAt, $categoryIds, $projectIds, $topicIds, $deadline, $parentId, $note, $taskGroupId) {
             $default = app(StatusCatalog::class)->defaultOpen();
             $attributes = [
                 'parent_id' => $parentId,
                 'title' => $body,
                 'details' => $note !== '' ? $note : null,
                 'status' => $default,
-                'category_id' => $categoryId,
-                'project_id' => $projectId,
-                'topic_id' => $topicId,
+                'category_id' => $categoryIds[0] ?? null,
+                'project_id' => $projectIds[0] ?? null,
+                'topic_id' => $topicIds[0] ?? null,
                 'started_at' => $occurredAt,
                 'deadline_at' => $deadline,
             ];
@@ -57,14 +60,15 @@ class EntryService
             }
 
             $task = Task::query()->create($attributes);
+            $task->syncContextTags($categoryIds, $projectIds, $topicIds);
 
-            return Activity::query()->create([
+            $activity = Activity::query()->create([
                 'body' => $body,
                 'kind' => ActivityKind::TaskCreated,
                 'occurred_at' => $occurredAt,
-                'category_id' => $categoryId,
-                'project_id' => $projectId,
-                'topic_id' => $topicId,
+                'category_id' => $categoryIds[0] ?? null,
+                'project_id' => $projectIds[0] ?? null,
+                'topic_id' => $topicIds[0] ?? null,
                 'task_id' => $task->id,
                 'meta' => array_filter([
                     'status' => $default->value,
@@ -72,50 +76,66 @@ class EntryService
                     'details' => $note !== '' ? $note : null,
                 ]),
             ]);
+            $activity->syncContextTags($categoryIds, $projectIds, $topicIds);
+
+            return $activity;
         });
     }
 
     public function recordMovement(
         string $body,
         CarbonInterface $occurredAt,
-        ?int $categoryId,
-        ?int $projectId,
-        ?int $topicId,
+        int|array|null $categoryId,
+        int|array|null $projectId,
+        int|array|null $topicId,
         ?int $taskId,
         ?string $note = null,
     ): Activity {
         $task = $taskId ? Task::query()->find($taskId) : null;
-        [$categoryId, $projectId, $topicId] = $this->reportContext($categoryId, $projectId, $topicId, $task);
+        [$categoryIds, $projectIds, $topicIds] = $this->reportContext(
+            $this->idList($categoryId),
+            $this->idList($projectId),
+            $this->idList($topicId),
+            $task,
+        );
         $note = RichText::clean($note);
 
-        return Activity::query()->create([
+        $activity = Activity::query()->create([
             'body' => $body,
             'kind' => ActivityKind::Movement,
             'occurred_at' => $occurredAt,
-            'category_id' => $categoryId,
-            'project_id' => $projectId,
-            'topic_id' => $topicId,
+            'category_id' => $categoryIds[0] ?? null,
+            'project_id' => $projectIds[0] ?? null,
+            'topic_id' => $topicIds[0] ?? null,
             'task_id' => $task?->id,
             'meta' => array_filter([
                 'details' => $note !== '' ? $note : null,
             ]),
         ]);
+        $activity->syncContextTags($categoryIds, $projectIds, $topicIds);
+
+        return $activity;
     }
 
     public function updateMovement(
         Activity $activity,
         string $body,
         CarbonInterface $occurredAt,
-        ?int $categoryId,
-        ?int $projectId,
-        ?int $topicId,
+        int|array|null $categoryId,
+        int|array|null $projectId,
+        int|array|null $topicId,
         ?int $taskId,
         ?string $note = null,
     ): Activity {
         $this->guardMovement($activity);
 
         $task = $taskId ? Task::query()->find($taskId) : null;
-        [$categoryId, $projectId, $topicId] = $this->reportContext($categoryId, $projectId, $topicId, $task);
+        [$categoryIds, $projectIds, $topicIds] = $this->reportContext(
+            $this->idList($categoryId),
+            $this->idList($projectId),
+            $this->idList($topicId),
+            $task,
+        );
         $note = RichText::clean($note);
         $meta = $activity->meta ?? [];
 
@@ -128,12 +148,10 @@ class EntryService
         $activity->update([
             'body' => trim($body),
             'occurred_at' => $occurredAt,
-            'category_id' => $categoryId,
-            'project_id' => $projectId,
-            'topic_id' => $topicId,
             'task_id' => $task?->id,
             'meta' => $meta,
         ]);
+        $activity->syncContextTags($categoryIds, $projectIds, $topicIds);
 
         return $activity;
     }
@@ -154,38 +172,56 @@ class EntryService
     }
 
     /**
-     * @return array{0: ?int, 1: ?int, 2: ?int}
+     * @param  list<int>  $categoryIds
+     * @param  list<int>  $projectIds
+     * @param  list<int>  $topicIds
+     * @return array{0: list<int>, 1: list<int>, 2: list<int>}
      */
-    private function reportContext(?int $categoryId, ?int $projectId, ?int $topicId, ?Task $task): array
+    private function reportContext(array $categoryIds, array $projectIds, array $topicIds, ?Task $task): array
     {
-        if ($task && $categoryId === null && $projectId === null && $topicId === null) {
-            $categoryId = $task->category_id;
-            $projectId = $task->project_id;
-            $topicId = $task->topic_id;
+        if ($task && $categoryIds === [] && $projectIds === [] && $topicIds === []) {
+            $categoryIds = $task->contextIds('categories', 'category_id');
+            $projectIds = $task->contextIds('projects', 'project_id');
+            $topicIds = $task->contextIds('topics', 'topic_id');
         }
 
-        if ($categoryId === null && $projectId === null && $topicId === null) {
+        if ($categoryIds === [] && $projectIds === [] && $topicIds === []) {
             throw ValidationException::withMessages([
                 'context' => 'Pick a context or a task for this report.',
             ]);
         }
 
-        $this->assertTopic($topicId);
+        $this->assertTagIds($categoryIds, $projectIds, $topicIds);
 
-        return [$categoryId, $projectId, $topicId];
+        return [$categoryIds, $projectIds, $topicIds];
     }
 
-    private function assertTopic(?int $topicId): void
+    /**
+     * @param  list<int>  $categoryIds
+     * @param  list<int>  $projectIds
+     * @param  list<int>  $topicIds
+     */
+    private function assertTagIds(array $categoryIds, array $projectIds, array $topicIds): void
     {
-        if ($topicId === null) {
+        $this->assertIds('categories', $categoryIds);
+        $this->assertIds('projects', $projectIds);
+        $this->assertIds('topics', $topicIds);
+    }
+
+    /**
+     * @param  list<int>  $ids
+     */
+    private function assertIds(string $table, array $ids): void
+    {
+        if ($ids === []) {
             return;
         }
 
-        $topic = Topic::query()->find($topicId);
+        $found = DB::table($table)->whereIn('id', $ids)->count();
 
-        if ($topic === null) {
+        if ($found !== count($ids)) {
             throw ValidationException::withMessages([
-                'topicId' => 'That topic is not available.',
+                'context' => 'That choice is not available.',
             ]);
         }
     }
@@ -198,13 +234,17 @@ class EntryService
         bool $deadlineTouched,
         CarbonInterface $occurredAt,
         ?string $note = null,
-        ?int $categoryId = null,
-        ?int $projectId = null,
-        ?int $topicId = null,
+        int|array|null $categoryId = null,
+        int|array|null $projectId = null,
+        int|array|null $topicId = null,
         bool $contextTouched = false,
     ): ?Activity {
         $diff = [];
         $title = trim($title);
+        $tagsChanged = false;
+        $categoryIds = [];
+        $projectIds = [];
+        $topicIds = [];
 
         if ($title !== $task->title) {
             $diff['title'] = ['from' => $task->title, 'to' => $title];
@@ -233,34 +273,43 @@ class EntryService
         }
 
         if ($contextTouched) {
-            $task->loadMissing(['category', 'project', 'topic']);
-            $category = Category::query()->find($categoryId);
-            $project = $projectId ? Project::query()->find($projectId) : null;
-            $topic = $topicId ? Topic::query()->find($topicId) : null;
+            $categoryIds = $this->idList($categoryId);
+            $projectIds = $this->idList($projectId);
+            $topicIds = $this->idList($topicId);
+            $this->assertTagIds($categoryIds, $projectIds, $topicIds);
 
-            if ($category === null) {
+            if ($categoryIds === []) {
                 throw ValidationException::withMessages([
-                    'categoryId' => 'Choose a category.',
+                    'categoryIds' => 'Choose a category.',
                 ]);
             }
 
-            $this->assertTopic($topic?->id);
+            $currentCategories = $task->contextIds('categories', 'category_id');
+            $currentProjects = $task->contextIds('projects', 'project_id');
+            $currentTopics = $task->contextIds('topics', 'topic_id');
 
-            if ((int) $task->category_id !== (int) $category->id) {
-                $diff['category'] = ['from' => $task->category?->name, 'to' => $category->name];
-                $task->category_id = $category->id;
+            if (! $this->sameIds($currentCategories, $categoryIds)) {
+                $diff['category'] = [
+                    'from' => $this->tagLabel(Category::class, $currentCategories),
+                    'to' => $this->tagLabel(Category::class, $categoryIds),
+                ];
+                $tagsChanged = true;
             }
 
-            $nextProjectId = $project?->id;
-            if ((int) $task->project_id !== (int) $nextProjectId) {
-                $diff['project'] = ['from' => $task->project?->name, 'to' => $project?->name];
-                $task->project_id = $nextProjectId;
+            if (! $this->sameIds($currentProjects, $projectIds)) {
+                $diff['project'] = [
+                    'from' => $this->tagLabel(Project::class, $currentProjects),
+                    'to' => $this->tagLabel(Project::class, $projectIds),
+                ];
+                $tagsChanged = true;
             }
 
-            $nextTopicId = $topic?->id;
-            if ((int) $task->topic_id !== (int) $nextTopicId) {
-                $diff['topic'] = ['from' => $task->topic?->name, 'to' => $topic?->name];
-                $task->topic_id = $nextTopicId;
+            if (! $this->sameIds($currentTopics, $topicIds)) {
+                $diff['topic'] = [
+                    'from' => $this->tagLabel(Topic::class, $currentTopics),
+                    'to' => $this->tagLabel(Topic::class, $topicIds),
+                ];
+                $tagsChanged = true;
             }
         }
 
@@ -291,9 +340,13 @@ class EntryService
             return null;
         }
 
-        $task->save();
+        if ($tagsChanged) {
+            $task->syncContextTags($categoryIds, $projectIds, $topicIds);
+        } else {
+            $task->save();
+        }
 
-        return Activity::query()->create([
+        $activity = Activity::query()->create([
             'body' => $this->summarize($diff),
             'kind' => ActivityKind::TaskUpdated,
             'occurred_at' => $occurredAt,
@@ -307,6 +360,13 @@ class EntryService
                 'details' => $detailsChanged && $task->details ? $task->details : null,
             ]),
         ]);
+        $activity->syncContextTags(
+            $task->contextIds('categories', 'category_id'),
+            $task->contextIds('projects', 'project_id'),
+            $task->contextIds('topics', 'topic_id'),
+        );
+
+        return $activity;
     }
 
     /**
@@ -347,5 +407,57 @@ class EntryService
         }
 
         return implode(' · ', $parts);
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function idList(int|array|null $value): array
+    {
+        if ($value === null) {
+            return [];
+        }
+
+        $raw = is_array($value) ? $value : [$value];
+        $ids = [];
+
+        foreach ($raw as $id) {
+            $id = (int) $id;
+
+            if ($id > 0 && ! in_array($id, $ids, true)) {
+                $ids[] = $id;
+            }
+        }
+
+        return $ids;
+    }
+
+    /**
+     * @param  list<int>  $left
+     * @param  list<int>  $right
+     */
+    private function sameIds(array $left, array $right): bool
+    {
+        $left = $this->idList($left);
+        $right = $this->idList($right);
+        sort($left);
+        sort($right);
+
+        return $left === $right;
+    }
+
+    /**
+     * @param  class-string<Category|Project|Topic>  $model
+     * @param  list<int>  $ids
+     */
+    private function tagLabel(string $model, array $ids): ?string
+    {
+        if ($ids === []) {
+            return null;
+        }
+
+        $label = $model::query()->whereIn('id', $ids)->orderBy('name')->pluck('name')->implode(', ');
+
+        return $label === '' ? null : $label;
     }
 }

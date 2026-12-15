@@ -38,11 +38,14 @@ class ReportEditor extends Component
 
     public string $contextQuery = '';
 
-    public string $categoryId = '';
+    /** @var list<string> */
+    public array $categoryIds = [];
 
-    public string $projectId = '';
+    /** @var list<string> */
+    public array $projectIds = [];
 
-    public string $topicId = '';
+    /** @var list<string> */
+    public array $topicIds = [];
 
     public string $taskQuery = '';
 
@@ -51,7 +54,7 @@ class ReportEditor extends Component
     #[On('edit-report')]
     public function open(int $reportId): void
     {
-        $report = Activity::query()->with(['category', 'project', 'topic', 'task'])->findOrFail($reportId);
+        $report = Activity::query()->with([...Activity::contextRelations(), 'task'])->findOrFail($reportId);
         $this->guardReport($report);
 
         $this->reportId = $report->id;
@@ -59,9 +62,9 @@ class ReportEditor extends Component
         $this->note = (string) data_get($report->meta, 'details', '');
         $this->occurredDate = $report->occurred_at->format('Y-m-d');
         $this->occurredTime = $report->occurred_at->format('H:i');
-        $this->categoryId = $report->category_id ? (string) $report->category_id : '';
-        $this->projectId = $report->project_id ? (string) $report->project_id : '';
-        $this->topicId = $report->topic_id ? (string) $report->topic_id : '';
+        $this->categoryIds = array_map('strval', $report->contextIds('categories', 'category_id'));
+        $this->projectIds = array_map('strval', $report->contextIds('projects', 'project_id'));
+        $this->topicIds = array_map('strval', $report->contextIds('topics', 'topic_id'));
         $this->context = '';
         $this->contextQuery = '';
         $this->taskId = $report->task_id;
@@ -86,9 +89,9 @@ class ReportEditor extends Component
     public function clearContext(): void
     {
         $this->context = '';
-        $this->categoryId = '';
-        $this->projectId = '';
-        $this->topicId = '';
+        $this->categoryIds = [];
+        $this->projectIds = [];
+        $this->topicIds = [];
     }
 
     public function chooseTask(int $taskId): void
@@ -124,7 +127,11 @@ class ReportEditor extends Component
             'occurredTime.required' => 'A time is required.',
         ]);
 
-        if (! $this->taskId && $this->categoryId === '' && $this->projectId === '' && $this->topicId === '' && $this->context === '') {
+        $categoryIds = $this->selectedIds($this->categoryIds);
+        $projectIds = $this->selectedIds($this->projectIds);
+        $topicIds = $this->selectedIds($this->topicIds);
+
+        if (! $this->taskId && $categoryIds === [] && $projectIds === [] && $topicIds === [] && $this->context === '') {
             throw ValidationException::withMessages([
                 'context' => 'Choose a category, project, or topic.',
             ]);
@@ -136,25 +143,15 @@ class ReportEditor extends Component
             $report,
             trim($this->body),
             Carbon::parse($this->occurredDate.' '.$this->occurredTime),
-            $this->categoryId !== '' ? (int) $this->categoryId : null,
-            $this->projectId !== '' ? (int) $this->projectId : null,
-            $this->topicId !== '' ? (int) $this->topicId : null,
+            $categoryIds,
+            $projectIds,
+            $topicIds,
             $this->taskId,
             $this->note,
         );
 
         $this->close();
         $this->dispatch('tasks-changed');
-    }
-
-    #[Computed]
-    public function matches()
-    {
-        if (trim($this->contextQuery) === '') {
-            return collect();
-        }
-
-        return app(ContextCatalog::class)->search($this->contextQuery);
     }
 
     #[Computed]

@@ -40,7 +40,7 @@ class MentionLinks
     /**
      * @param  array{people: list<array{id: int, name: string, url: string}>, projects: list<array{id: int, name: string, url: string, active: bool}>, topics: list<array{id: int, name: string, url: string, active: bool}>}  $index
      */
-    public static function format(string $text, array $index, ?int $projectId = null, ?int $topicId = null): HtmlString
+    public static function format(string $text, array $index, int|array|null $projectId = null, int|array|null $topicId = null): HtmlString
     {
         return new HtmlString(self::link(
             $text,
@@ -57,7 +57,7 @@ class MentionLinks
      * @param  list<array{id: int, name: string, url: string, active: bool}>  $projects
      * @param  list<array{id: int, name: string, url: string, active: bool}>  $topics
      */
-    public static function link(string $text, array $people, array $projects, array $topics, ?int $projectId = null, ?int $topicId = null): string
+    public static function link(string $text, array $people, array $projects, array $topics, int|array|null $projectId = null, int|array|null $topicId = null): string
     {
         if ($text === '') {
             return '';
@@ -151,7 +151,7 @@ class MentionLinks
      * @param  array<string, list<array{id: int, url: string, active: bool, color?: string}>>  $topics
      * @return array{id: int, url: string, active: bool, color?: string}|null
      */
-    private static function contextChoice(string $name, array $projects, array $topics, ?int $projectId, ?int $topicId): ?array
+    private static function contextChoice(string $name, array $projects, array $topics, int|array|null $projectId, int|array|null $topicId): ?array
     {
         $key = PersonName::key($name);
 
@@ -165,14 +165,16 @@ class MentionLinks
      * @param  list<array{id: int, url: string, active: bool, color?: string}>  $items
      * @return array{id: int, url: string, active: bool, color?: string}|null
      */
-    private static function exact(array $items, ?int $id): ?array
+    private static function exact(array $items, int|array|null $id): ?array
     {
-        if ($id === null) {
+        $ids = array_map('intval', is_array($id) ? $id : ($id === null ? [] : [$id]));
+
+        if ($ids === []) {
             return null;
         }
 
         foreach ($items as $item) {
-            if ($item['id'] === $id) {
+            if (in_array((int) $item['id'], $ids, true)) {
                 return $item;
             }
         }

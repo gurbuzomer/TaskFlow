@@ -4,12 +4,15 @@ namespace App\Models;
 
 use App\Enums\ActivityKind;
 use App\Enums\TaskStatus;
+use App\Models\Concerns\HasContextTags;
 use App\Support\RichText;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Activity extends Model
 {
+    use HasContextTags;
+
     protected $fillable = [
         'body',
         'kind',
@@ -30,33 +33,9 @@ class Activity extends Model
         ];
     }
 
-    public function category(): BelongsTo
-    {
-        return $this->belongsTo(Category::class);
-    }
-
-    public function project(): BelongsTo
-    {
-        return $this->belongsTo(Project::class);
-    }
-
-    public function topic(): BelongsTo
-    {
-        return $this->belongsTo(Topic::class);
-    }
-
     public function task(): BelongsTo
     {
         return $this->belongsTo(Task::class);
-    }
-
-    public function contextLabel(): string
-    {
-        return collect([
-            $this->category?->name,
-            $this->project?->name,
-            $this->topic?->name,
-        ])->filter()->implode(' · ');
     }
 
     public function logTitle(): string
