@@ -114,6 +114,8 @@
             font: inherit; font-size: 0.85rem; font-weight: 600; text-align: left; cursor: pointer;
         }
         .task-menu__item:hover, .task-menu__item:focus-visible { background: #e8f1fd; color: #0073ea; outline: none; }
+        .task-menu__item--danger { color: #df2f4a; }
+        .task-menu__item--danger:hover, .task-menu__item--danger:focus-visible { background: #fde8ec; color: #df2f4a; }
         .task-row__actions { display: inline-flex; align-items: center; gap: 2px; }
         .task-row__icon {
             display: inline-flex; align-items: center; justify-content: center;
@@ -538,17 +540,39 @@
 @once
     <script>
         (function () {
-            const types = ['project', 'category', 'topic'];
+            function rowWidth(cell, gap) {
+                const chips = [...cell.querySelectorAll(':scope > [data-tag]')];
 
-            function chipWidth(tag) {
-                const probe = tag.cloneNode(true);
+                if (chips.length === 0) {
+                    return 0;
+                }
+
+                const probe = document.createElement('div');
+                const font = getComputedStyle(cell).font;
                 probe.style.position = 'fixed';
                 probe.style.left = '-9999px';
                 probe.style.top = '0';
+                probe.style.display = 'flex';
+                probe.style.flexWrap = 'nowrap';
+                probe.style.alignItems = 'center';
+                probe.style.gap = gap + 'px';
                 probe.style.width = 'max-content';
-                probe.style.maxWidth = 'none';
-                probe.style.overflow = 'visible';
+                probe.style.font = font;
                 probe.style.visibility = 'hidden';
+                chips.forEach((chip) => {
+                    const copy = chip.cloneNode(true);
+                    copy.style.display = 'flex';
+                    copy.style.flex = '0 0 auto';
+                    copy.style.width = 'max-content';
+                    copy.style.maxWidth = 'none';
+                    copy.style.overflow = 'visible';
+                    copy.querySelectorAll('.color-tag').forEach((tag) => {
+                        tag.style.width = 'max-content';
+                        tag.style.maxWidth = 'none';
+                        tag.style.overflow = 'visible';
+                    });
+                    probe.appendChild(copy);
+                });
                 document.body.appendChild(probe);
                 const width = probe.getBoundingClientRect().width;
                 probe.remove();
@@ -565,30 +589,16 @@
 
                 const sample = document.querySelector('.task-group--tags .task-row__tags');
                 const styles = sample ? getComputedStyle(sample) : null;
-                const gap = styles ? parseFloat(styles.columnGap) || 0 : 4;
-                const maxes = { project: 0, category: 0, topic: 0 };
+                const gap = styles ? parseFloat(styles.columnGap) || parseFloat(styles.gap) || 0 : 4;
+                let widestContent = 0;
                 groups.forEach((group) => {
                     group.querySelectorAll('.task-row__tags').forEach((cell) => {
-                        types.forEach((type) => {
-                            const chips = [...cell.querySelectorAll('[data-tag="' + type + '"] .color-tag')];
-
-                            if (chips.length === 0) {
-                                return;
-                            }
-
-                            const width = chips.reduce((total, tag) => total + chipWidth(tag), 0);
-                            maxes[type] = Math.max(maxes[type], width + gap * (chips.length - 1));
-                        });
+                        widestContent = Math.max(widestContent, rowWidth(cell, gap));
                     });
                 });
                 const pad = styles ? (parseFloat(styles.paddingLeft) || 0) + (parseFloat(styles.paddingRight) || 0) : 24;
                 const border = styles ? (parseFloat(styles.borderLeftWidth) || 0) + (parseFloat(styles.borderRightWidth) || 0) : 1;
-                const active = types.filter((type) => maxes[type] > 0);
-                const sum = active.reduce((total, type) => total + Math.ceil(maxes[type]), 0);
-                const widest = active.length === 0
-                    ? 0
-                    : sum + gap * Math.max(0, active.length - 1) + pad + border + 4;
-                const value = widest > 0 ? Math.ceil(widest) + 'px' : 'max-content';
+                const value = widestContent > 0 ? Math.ceil(widestContent + pad + border) + 'px' : 'max-content';
 
                 groups.forEach((group) => group.style.setProperty('--ts-tags', value));
             }
@@ -601,6 +611,13 @@
 
             window.sizeTagColumns = scheduleTagColumns;
             scheduleTagColumns();
+            window.addEventListener('resize', scheduleTagColumns);
+            if (window.ResizeObserver) {
+                const board = document.querySelector('.task-group--tags');
+                if (board) {
+                    new ResizeObserver(scheduleTagColumns).observe(board);
+                }
+            }
             document.addEventListener('livewire:navigated', scheduleTagColumns);
             if (window.Livewire) {
                 Livewire.hook('morph.updated', scheduleTagColumns);

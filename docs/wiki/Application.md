@@ -1,12 +1,12 @@
 # Application
 
-**Summary:** TaskFlow stores task and report rows with categories, projects, and topics. A signed-in user opens the flow, history, stats, meeting, and manage pages.
+**Summary:** TaskFlow stores task and report rows with categories, projects, topics, and person links. Stats counts open work against every linked project, not only the first `project_id`. A signed-in user opens the flow, history, stats, meeting, and manage pages.
 **Libraries:** Laravel 12, Livewire 3, Volt, Flux, Alpine, Sail
 **Links:** [[Index]], [[Task_Flow]], [[Taxonomy]], [[Test_Setup]]
 
 ## Running
 
-The local app runs on Sail at `http://localhost:9876`. The database is MySQL inside the container. On Windows, `php artisan migrate` and `php artisan optimize` run inside Sail. Running `optimize` on the host caches Windows paths and the container cannot find the log folder.
+The local app runs on Sail with PHP 8.4 at `http://localhost:9876`. The database is MySQL inside the container. On Windows, `php artisan migrate` and `php artisan optimize` run inside Sail. Running `optimize` on the host caches Windows paths and the container cannot find the log folder.
 
 ## Pages
 

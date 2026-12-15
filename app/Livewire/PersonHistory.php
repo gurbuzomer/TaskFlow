@@ -8,8 +8,6 @@ use App\Livewire\Concerns\ManagesTasks;
 use App\Models\Activity;
 use App\Models\Person;
 use App\Models\Task;
-use App\Support\PersonName;
-use App\Support\RichText;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -30,30 +28,19 @@ class PersonHistory extends Component
 
     public function render()
     {
-        $name = $this->person->name;
-
-        $notedTaskIds = Activity::query()
-            ->where('kind', ActivityKind::TaskUpdated)
-            ->whereNotNull('task_id')
-            ->get(['task_id', 'body', 'meta'])
-            ->filter(fn (Activity $activity) => PersonName::appearsIn($activity->body."\n".RichText::plain((string) data_get($activity->meta, 'details')), $name))
-            ->pluck('task_id');
-
         $tasks = Task::query()
             ->with(Task::contextRelations())
+            ->whereHas('people', fn ($query) => $query->whereKey($this->person->id))
             ->orderByDesc('updated_at')
-            ->get()
-            ->filter(fn (Task $task) => PersonName::appearsIn($task->title."\n".RichText::plain((string) $task->details), $name) || $notedTaskIds->contains($task->id))
-            ->values();
+            ->get();
 
         $reports = Activity::query()
             ->with(Activity::contextRelations())
             ->where('kind', ActivityKind::Movement)
+            ->whereHas('people', fn ($query) => $query->whereKey($this->person->id))
             ->orderByDesc('occurred_at')
             ->orderByDesc('id')
-            ->get()
-            ->filter(fn (Activity $activity) => PersonName::appearsIn($activity->body."\n".RichText::plain((string) data_get($activity->meta, 'details')), $name))
-            ->values();
+            ->get();
 
         return view('livewire.person-history', [
             'tasks' => $tasks,

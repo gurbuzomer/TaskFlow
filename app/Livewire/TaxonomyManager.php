@@ -14,6 +14,7 @@ use App\Models\TaskStatusSetting;
 use App\Models\Topic;
 use App\Services\ContextCatalog;
 use App\Services\StatusCatalog;
+use App\Services\WorkBackup;
 use App\Support\ContextView;
 use App\Support\RecordColor;
 use App\Support\TaskWindow;
@@ -23,11 +24,15 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Livewire\WithFileUploads;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 #[Layout('components.layouts.app')]
 #[Title('Manage')]
 class TaxonomyManager extends Component
 {
+    use WithFileUploads;
+
     public string $categoryName = '';
 
     public string $projectName = '';
@@ -51,6 +56,11 @@ class TaxonomyManager extends Component
     public string $topicColor = '#0073ea';
 
     public string $savedKey = '';
+
+    /** @var mixed */
+    public $backupFile = null;
+
+    public string $backupNotice = '';
 
     public function mount(): void
     {
@@ -630,6 +640,46 @@ class TaxonomyManager extends Component
 
         $model->update(['color' => strtolower($color)]);
         $this->savedKey = $type.':'.$id;
+    }
+
+    public function downloadJsonBackup(): StreamedResponse
+    {
+        $payload = app(WorkBackup::class)->exportJson();
+        $name = 'taskflow-backup-'.now()->format('Y-m-d-His').'.json';
+
+        return response()->streamDownload(function () use ($payload) {
+            echo json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+        }, $name, ['Content-Type' => 'application/json']);
+    }
+
+    public function downloadSqlBackup(): StreamedResponse
+    {
+        $sql = app(WorkBackup::class)->exportSql();
+        $name = 'taskflow-backup-'.now()->format('Y-m-d-His').'.sql';
+
+        return response()->streamDownload(function () use ($sql) {
+            echo $sql;
+        }, $name, ['Content-Type' => 'application/sql']);
+    }
+
+    public function importJsonBackup(): void
+    {
+        $this->validate([
+            'backupFile' => ['required', 'file', 'max:51200'],
+        ]);
+
+        $raw = file_get_contents($this->backupFile->getRealPath());
+        $payload = json_decode((string) $raw, true);
+
+        if (! is_array($payload)) {
+            throw ValidationException::withMessages([
+                'backupFile' => 'Choose a valid TaskFlow JSON backup.',
+            ]);
+        }
+
+        app(WorkBackup::class)->importJson($payload);
+        $this->backupFile = null;
+        $this->backupNotice = 'JSON backup imported.';
     }
 
     public function render()

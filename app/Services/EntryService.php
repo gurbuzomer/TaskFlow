@@ -61,6 +61,7 @@ class EntryService
 
             $task = Task::query()->create($attributes);
             $task->syncContextTags($categoryIds, $projectIds, $topicIds);
+            $task->syncPeopleFromText($body, (string) $note);
 
             $activity = Activity::query()->create([
                 'body' => $body,
@@ -77,6 +78,7 @@ class EntryService
                 ]),
             ]);
             $activity->syncContextTags($categoryIds, $projectIds, $topicIds);
+            $activity->syncPeopleFromText($body, (string) $note);
 
             return $activity;
         });
@@ -113,6 +115,7 @@ class EntryService
             ]),
         ]);
         $activity->syncContextTags($categoryIds, $projectIds, $topicIds);
+        $activity->syncPeopleFromText($body, (string) $note);
 
         return $activity;
     }
@@ -152,6 +155,7 @@ class EntryService
             'meta' => $meta,
         ]);
         $activity->syncContextTags($categoryIds, $projectIds, $topicIds);
+        $activity->syncPeopleFromText($body, (string) $note);
 
         return $activity;
     }
@@ -346,6 +350,10 @@ class EntryService
             $task->save();
         }
 
+        if (isset($diff['title']) || $detailsChanged) {
+            $task->syncPeopleFromText($task->title, (string) $task->details);
+        }
+
         $activity = Activity::query()->create([
             'body' => $this->summarize($diff),
             'kind' => ActivityKind::TaskUpdated,
@@ -365,6 +373,7 @@ class EntryService
             $task->contextIds('projects', 'project_id'),
             $task->contextIds('topics', 'topic_id'),
         );
+        $activity->syncPeopleFromText($activity->body, (string) ($task->details ?? ''));
 
         return $activity;
     }

@@ -25,6 +25,7 @@
                     <tr>
                         <th>Name</th>
                         <th>Handle</th>
+                        <th class="is-mid">Active</th>
                         <th class="is-end"><span class="sr-only">Actions</span></th>
                     </tr>
                 </thead>
@@ -35,13 +36,14 @@
                                 <a href="{{ route('people.show', $person) }}" wire:navigate class="admin__title">{{ $person->readable() }}</a>
                             </td>
                             <td><span class="prefs__hex">{{ '@'.$person->name }}</span></td>
+                            <td class="is-mid"><button type="button" class="switch {{ $person->is_active ? 'is-on' : '' }}" wire:click="togglePerson({{ $person->id }})" role="switch" aria-checked="{{ $person->is_active ? 'true' : 'false' }}" aria-label="Active"></button></td>
                             <td class="is-end">
-                                <button type="button" class="admin__danger" wire:click="deletePerson({{ $person->id }})" wire:confirm="Delete this person?">Delete</button>
+                                <button type="button" class="admin__danger" wire:click="deletePerson({{ $person->id }})" wire:confirm="Delete this person? Linked tasks keep the @ text.">Delete</button>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td class="admin__empty" colspan="3">{{ trim($query) === '' ? 'No people yet.' : 'No matching people.' }}</td>
+                            <td class="admin__empty" colspan="4">{{ trim($query) === '' ? 'No people yet.' : 'No matching people.' }}</td>
                         </tr>
                     @endforelse
                 </tbody>

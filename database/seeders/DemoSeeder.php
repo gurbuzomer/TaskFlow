@@ -135,6 +135,7 @@ class DemoSeeder extends Seeder
             Person::query()->create([
                 'name' => $name,
                 'name_key' => PersonName::key($name),
+                'is_active' => true,
             ]);
         }
     }

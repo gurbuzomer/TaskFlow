@@ -15,6 +15,8 @@ use App\Services\ContextCatalog;
 use App\Services\EntryService;
 use App\Services\TaskBoard;
 use App\Services\TaskExport;
+use App\Support\DueView;
+use App\Support\FlagFilter;
 use App\Support\TaskWindow;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -91,6 +93,10 @@ class Flow extends Component
 
     public string $timeframe = '6m';
 
+    public string $dueView = DueView::ALL;
+
+    public string $flagFilter = FlagFilter::ALL;
+
     public bool $exportOpen = false;
 
     /** @var list<string> */
@@ -114,6 +120,14 @@ class Flow extends Component
         $this->timeframe = is_string($storedFrame) && TaskWindow::valid($storedFrame)
             ? $storedFrame
             : TaskWindow::stored();
+        $storedDue = session('flow.due_view');
+        $this->dueView = is_string($storedDue) && DueView::valid($storedDue)
+            ? $storedDue
+            : DueView::ALL;
+        $storedFlag = session('flow.flag_filter');
+        $this->flagFilter = is_string($storedFlag) && FlagFilter::valid($storedFlag)
+            ? $storedFlag
+            : FlagFilter::ALL;
         $this->taskGroupId = (string) (TaskGroup::defaultId() ?? '');
         $reportTask = request()->integer('report');
 
@@ -130,6 +144,24 @@ class Flow extends Component
         }
 
         session(['flow.timeframe' => $this->timeframe]);
+    }
+
+    public function updatedDueView(): void
+    {
+        if (! DueView::valid($this->dueView)) {
+            $this->dueView = DueView::ALL;
+        }
+
+        session(['flow.due_view' => $this->dueView]);
+    }
+
+    public function updatedFlagFilter(): void
+    {
+        if (! FlagFilter::valid($this->flagFilter)) {
+            $this->flagFilter = FlagFilter::ALL;
+        }
+
+        session(['flow.flag_filter' => $this->flagFilter]);
     }
 
     public function toggleFinished(): void
@@ -454,6 +486,8 @@ class Flow extends Component
             $this->timeframe,
             $this->showFinished,
             $this->groupSorts,
+            $this->dueView,
+            $this->flagFilter,
         );
 
         return view('livewire.flow', [
@@ -473,7 +507,7 @@ class Flow extends Component
     private function visibleExportGroupIds(): array
     {
         return app(TaskBoard::class)
-            ->collect($this->search, $this->timeframe, $this->showFinished, $this->groupSorts)['groups']
+            ->collect($this->search, $this->timeframe, $this->showFinished, $this->groupSorts, $this->dueView, $this->flagFilter)['groups']
             ->reject(fn (TaskGroup $group) => (bool) $group->hidden_by_search)
             ->pluck('id')
             ->map(fn ($id) => (string) $id)
@@ -495,6 +529,8 @@ class Flow extends Component
             $this->exportReport,
             $this->exportSubtasks,
             $this->exportDetails,
+            $this->dueView,
+            $this->flagFilter,
         );
     }
 

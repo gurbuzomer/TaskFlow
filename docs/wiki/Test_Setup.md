@@ -1,6 +1,6 @@
 # Test_Setup
 
-**Summary:** Tests run with PHPUnit through `composer test`. The command uses the PHP inside the Sail container. The database is an in-memory sqlite database and does not touch the development MySQL database.
+**Summary:** Tests run with PHPUnit through `composer test`. The command uses PHP 8.4 inside the Sail container, the same version as CI and production. The database is an in-memory sqlite database and does not touch the development MySQL database.
 **Libraries:** PHPUnit 11, Laravel testing
 **Links:** [[Index]], [[Application]], [[Task_Flow]], [[Taxonomy]]
 

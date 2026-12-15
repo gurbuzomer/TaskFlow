@@ -8,7 +8,15 @@
             <button type="button" wire:click="$set('window', 'last7')" @class(['rounded-full px-3 py-1.5 text-sm font-medium', 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-950 dark:text-white' => $window === 'last7', 'text-zinc-500' => $window !== 'last7'])>1 week</button>
             <button type="button" wire:click="$set('window', 'last14')" @class(['rounded-full px-3 py-1.5 text-sm font-medium', 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-950 dark:text-white' => $window === 'last14', 'text-zinc-500' => $window !== 'last14'])>2 weeks</button>
         </div>
-        <div class="flex flex-wrap gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+            @if ($undoNotice !== '')
+                <p class="text-sm text-zinc-600" x-data x-init="setTimeout(() => $wire.dismissUndo(), 10000)">
+                    {{ $undoNotice }}
+                    @if ($undoTaskIds !== [])
+                        <button type="button" class="ml-2 font-semibold text-blue-600" wire:click="undoDeleteTask">Undo</button>
+                    @endif
+                </p>
+            @endif
             <flux:button variant="primary" wire:click="share">{{ $shareUrl ? 'Copy link' : 'Share' }}</flux:button>
             @if ($shareUrl)
                 <flux:button wire:click="regenerate">Refresh</flux:button>

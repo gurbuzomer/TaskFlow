@@ -2,15 +2,22 @@
 
 namespace App\Livewire\Concerns;
 
+use App\Enums\TaskPriority;
 use App\Enums\TaskStatus;
 use App\Models\Task;
 use App\Services\EntryService;
 use App\Services\StatusCatalog;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\On;
 
 trait ManagesTasks
 {
+    /** @var list<int> */
+    public array $undoTaskIds = [];
+
+    public string $undoNotice = '';
+
     #[On('tasks-changed')]
     public function refreshAfterTaskChange(): void {}
 
@@ -45,14 +52,71 @@ trait ManagesTasks
 
     public function setTaskCritical(int $taskId, bool $critical): void
     {
-        $task = Task::query()->findOrFail($taskId);
+        $this->setTaskPriority($taskId, $critical ? TaskPriority::Critical->value : TaskPriority::Normal->value);
+    }
 
-        if ($task->is_critical === $critical) {
+    public function setTaskPriority(int $taskId, string $priority): void
+    {
+        $next = TaskPriority::tryFrom($priority);
+
+        if ($next === null) {
             return;
         }
 
-        $task->is_critical = $critical;
+        $task = Task::query()->findOrFail($taskId);
+
+        if ($task->priority === $next) {
+            return;
+        }
+
+        $task->priority = $next;
         $task->save();
+    }
+
+    public function deleteTask(int $taskId): void
+    {
+        $task = Task::query()->with('children')->findOrFail($taskId);
+
+        $ids = [(int) $task->id];
+
+        foreach ($task->children as $child) {
+            $ids[] = (int) $child->id;
+        }
+
+        DB::transaction(function () use ($task) {
+            foreach ($task->children as $child) {
+                $child->delete();
+            }
+
+            $task->delete();
+        });
+
+        $this->undoTaskIds = $ids;
+        $this->undoNotice = count($ids) > 1
+            ? 'Task and sub-tasks deleted.'
+            : 'Task deleted.';
+        $this->dispatch('tasks-changed');
+    }
+
+    public function undoDeleteTask(): void
+    {
+        if ($this->undoTaskIds === []) {
+            return;
+        }
+
+        Task::withTrashed()
+            ->whereIn('id', $this->undoTaskIds)
+            ->restore();
+
+        $this->undoTaskIds = [];
+        $this->undoNotice = '';
+        $this->dispatch('tasks-changed');
+    }
+
+    public function dismissUndo(): void
+    {
+        $this->undoTaskIds = [];
+        $this->undoNotice = '';
     }
 
     public function createSubtask(int $parentId, string $title): void

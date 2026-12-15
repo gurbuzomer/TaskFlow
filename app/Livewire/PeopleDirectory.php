@@ -40,9 +40,16 @@ class PeopleDirectory extends Component
         Person::query()->create([
             'name' => $name,
             'name_key' => $key,
+            'is_active' => true,
         ]);
 
         $this->reset('name');
+    }
+
+    public function togglePerson(int $id): void
+    {
+        $person = Person::query()->findOrFail($id);
+        $person->update(['is_active' => ! $person->is_active]);
     }
 
     public function deletePerson(int $id): void

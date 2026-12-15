@@ -24,7 +24,7 @@
             openMenu(event) {
                 event.preventDefault();
                 const width = 176;
-                const height = 80;
+                const height = 200;
                 this.x = Math.max(8, Math.min(event.clientX, window.innerWidth - width - 8));
                 this.y = Math.max(8, Math.min(event.clientY, window.innerHeight - height - 8));
                 this.copied = false;
@@ -79,12 +79,19 @@
         @php
             $titleHtml = \App\Support\MentionLinks::format($task->title, $mentionLinks, $task->contextIds('projects', 'project_id'), $task->contextIds('topics', 'topic_id'));
         @endphp
-        @if ($task->is_critical)
-            @include('partials.critical-mark')
+        @php
+            $flagMark = match ($task->priority?->value ?? 'normal') {
+                'critical' => view('partials.critical-mark')->render(),
+                'warning' => view('partials.warning-mark')->render(),
+                default => '',
+            };
+        @endphp
+        @if ($flagMark !== '')
+            {!! $flagMark !!}
         @endif
         <span class="task-row__title">{!! $titleHtml !!}</span>
         @include('partials.row-preview', [
-            'previewTitle' => ($task->is_critical ? view('partials.critical-mark')->render() : '').$titleHtml,
+            'previewTitle' => $flagMark.$titleHtml,
             'previewDetails' => $task->details,
         ])
         @if ($actions)
@@ -97,11 +104,17 @@
                 x-on:click.outside="menu = false"
                 x-on:contextmenu.prevent.stop
             >
-                <button type="button" role="menuitem" class="task-menu__item" wire:click="setTaskCritical({{ $task->id }}, {{ $task->is_critical ? 'false' : 'true' }})" x-on:click="menu = false">
-                    {{ $task->is_critical ? 'Unset Critical' : 'Set Critical' }}
+                <button type="button" role="menuitem" class="task-menu__item" wire:click="setTaskPriority({{ $task->id }}, '{{ ($task->priority?->value ?? 'normal') === 'critical' ? 'normal' : 'critical' }}')" x-on:click="menu = false">
+                    {{ ($task->priority?->value ?? 'normal') === 'critical' ? 'Unset Critical' : 'Set Critical' }}
+                </button>
+                <button type="button" role="menuitem" class="task-menu__item" wire:click="setTaskPriority({{ $task->id }}, '{{ ($task->priority?->value ?? 'normal') === 'warning' ? 'normal' : 'warning' }}')" x-on:click="menu = false">
+                    {{ ($task->priority?->value ?? 'normal') === 'warning' ? 'Unset Warning' : 'Set Warning' }}
                 </button>
                 <button type="button" role="menuitem" class="task-menu__item" x-on:click="copyTitle()">
                     <span x-text="copied ? 'Copied' : 'Copy Title'"></span>
+                </button>
+                <button type="button" role="menuitem" class="task-menu__item task-menu__item--danger" wire:click="deleteTask({{ $task->id }})" wire:confirm="Delete this task?" x-on:click="menu = false">
+                    Delete
                 </button>
             </div>
         @endif

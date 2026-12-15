@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ActivityKind;
 use App\Enums\TaskStatus;
+use App\Models\Concerns\HasAssignedPeople;
 use App\Models\Concerns\HasContextTags;
 use App\Support\RichText;
 use Illuminate\Database\Eloquent\Model;
@@ -11,7 +12,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Activity extends Model
 {
+    use HasAssignedPeople;
     use HasContextTags;
+
+    /**
+     * @return list<string>
+     */
+    public static function contextRelations(): array
+    {
+        return ['category', 'project', 'topic', 'categories', 'projects', 'topics', 'people'];
+    }
 
     protected $fillable = [
         'body',

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\TaskPriority;
 use App\Livewire\Flow;
 use App\Livewire\TaskPage;
 use App\Models\Category;
@@ -17,7 +18,7 @@ class TaskCriticalTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_a_task_can_be_marked_critical_from_the_list_and_cleared_again(): void
+    public function test_a_task_can_be_marked_critical_warning_and_cleared(): void
     {
         $user = User::factory()->create();
         $category = Category::query()->create(['name' => 'Operations', 'is_active' => true]);
@@ -35,15 +36,17 @@ class TaskCriticalTest extends TestCase
         Livewire::actingAs($user)
             ->test(Flow::class)
             ->assertSee('Set Critical')
+            ->assertSee('Set Warning')
             ->assertSee('Copy Title')
+            ->assertSee('Delete')
             ->assertDontSee('Unset Critical')
             ->assertDontSeeHtml('aria-label="Critical"')
-            ->call('setTaskCritical', $task->id, true)
+            ->call('setTaskPriority', $task->id, 'critical')
             ->assertSee('Unset Critical')
             ->assertSeeHtml('aria-label="Critical"');
 
         $task->refresh();
-        $this->assertTrue($task->is_critical);
+        $this->assertSame(TaskPriority::Critical, $task->priority);
 
         $html = Livewire::actingAs($user)->test(Flow::class)->html();
         $mark = strpos($html, 'aria-label="Critical"');
@@ -56,18 +59,28 @@ class TaskCriticalTest extends TestCase
 
         Livewire::actingAs($user)
             ->test(Flow::class)
-            ->call('setTaskCritical', $task->id, false)
-            ->assertSee('Set Critical')
-            ->assertDontSee('Unset Critical')
+            ->call('setTaskPriority', $task->id, 'warning')
+            ->assertSee('Unset Warning')
+            ->assertSeeHtml('aria-label="Warning"')
             ->assertDontSeeHtml('aria-label="Critical"');
 
-        $this->assertFalse($task->refresh()->is_critical);
+        $this->assertSame(TaskPriority::Warning, $task->refresh()->priority);
+
+        Livewire::actingAs($user)
+            ->test(Flow::class)
+            ->call('setTaskPriority', $task->id, 'normal')
+            ->assertSee('Set Critical')
+            ->assertDontSee('Unset Critical')
+            ->assertDontSeeHtml('aria-label="Critical"')
+            ->assertDontSeeHtml('aria-label="Warning"');
+
+        $this->assertSame(TaskPriority::Normal, $task->refresh()->priority);
 
         Livewire::actingAs($user)
             ->test(TaskPage::class, ['task' => $task->fresh()])
             ->assertDontSeeHtml('aria-label="Critical"');
 
-        $task->is_critical = true;
+        $task->priority = TaskPriority::Critical;
         $task->save();
 
         Livewire::actingAs($user)
@@ -75,4 +88,39 @@ class TaskCriticalTest extends TestCase
             ->assertSeeHtml('aria-label="Critical"')
             ->assertSee('Ship the board');
     }
-};
+
+    public function test_flag_filter_keeps_only_critical_tasks(): void
+    {
+        $user = User::factory()->create();
+        $category = Category::query()->create(['name' => 'Operations', 'is_active' => true]);
+        $service = app(EntryService::class);
+
+        $normal = Task::query()->findOrFail($service->recordTask(
+            'Normal work',
+            Carbon::parse('2026-12-09 09:00'),
+            $category->id,
+            null,
+            null,
+            null,
+        )->task_id);
+
+        $critical = Task::query()->findOrFail($service->recordTask(
+            'Critical work',
+            Carbon::parse('2026-12-09 10:00'),
+            $category->id,
+            null,
+            null,
+            null,
+        )->task_id);
+        $critical->update(['priority' => TaskPriority::Critical]);
+
+        Livewire::actingAs($user)
+            ->test(Flow::class)
+            ->set('timeframe', 'all')
+            ->set('flagFilter', 'critical')
+            ->assertSee('Critical work')
+            ->assertDontSee('Normal work');
+
+        $this->assertSame(TaskPriority::Normal, $normal->priority);
+    }
+}

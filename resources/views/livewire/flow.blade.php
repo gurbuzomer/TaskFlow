@@ -10,7 +10,14 @@
     <div class="flex flex-wrap items-center justify-between gap-3">
         <flux:heading size="xl">Tasks</flux:heading>
         <div class="flex flex-wrap items-center gap-2">
-            @if ($notice)
+            @if ($undoNotice !== '')
+                <p class="text-sm text-zinc-600" x-data x-init="setTimeout(() => $wire.dismissUndo(), 10000)">
+                    {{ $undoNotice }}
+                    @if ($undoTaskIds !== [])
+                        <button type="button" class="ml-2 font-semibold text-blue-600" wire:click="undoDeleteTask">Undo</button>
+                    @endif
+                </p>
+            @elseif ($notice)
                 <p class="text-sm text-emerald-600">{{ $notice }}</p>
             @endif
             <button
@@ -254,6 +261,22 @@
             <span class="task-tools__label">Timeframe</span>
             <select class="task-tools__select" wire:model.live="timeframe" aria-label="Timeframe">
                 @foreach (\App\Support\TaskWindow::OPTIONS as $value => $label)
+                    <option value="{{ $value }}">{{ $label }}</option>
+                @endforeach
+            </select>
+        </label>
+        <label class="task-tools__field">
+            <span class="task-tools__label">Deadline</span>
+            <select class="task-tools__select" wire:model.live="dueView" aria-label="Deadline">
+                @foreach (\App\Support\DueView::OPTIONS as $value => $label)
+                    <option value="{{ $value }}">{{ $label }}</option>
+                @endforeach
+            </select>
+        </label>
+        <label class="task-tools__field">
+            <span class="task-tools__label">Flags</span>
+            <select class="task-tools__select" wire:model.live="flagFilter" aria-label="Flags">
+                @foreach (\App\Support\FlagFilter::OPTIONS as $value => $label)
                     <option value="{{ $value }}">{{ $label }}</option>
                 @endforeach
             </select>

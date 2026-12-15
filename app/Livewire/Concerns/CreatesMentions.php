@@ -27,7 +27,7 @@ trait CreatesMentions
 
             $person = Person::query()->firstOrCreate(
                 ['name_key' => PersonName::key($name)],
-                ['name' => $name],
+                ['name' => $name, 'is_active' => true],
             );
 
             $this->skipRender();

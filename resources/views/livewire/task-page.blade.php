@@ -16,8 +16,10 @@
             $mentionLinks = \App\Support\MentionLinks::index();
         @endphp
         <h2 class="task-group__title task-page__heading" style="--group-color: #579bfc;">
-            @if ($task->is_critical)
+            @if (($task->priority?->value ?? 'normal') === 'critical')
                 @include('partials.critical-mark')
+            @elseif (($task->priority?->value ?? 'normal') === 'warning')
+                @include('partials.warning-mark')
             @endif
             <span>{!! \App\Support\MentionLinks::format($task->title, $mentionLinks, $task->contextIds('projects', 'project_id'), $task->contextIds('topics', 'topic_id')) !!}</span>
         </h2>

@@ -625,6 +625,36 @@
                     </label>
                 </div>
             </section>
+            <section class="prefs__group">
+                <h2 class="prefs__label">Backup</h2>
+                <div class="prefs__card">
+                    <div class="prefs__row">
+                        <div>
+                            <p class="prefs__name">Download a full work backup</p>
+                            <p class="prefs__hint">SQL for a raw database copy. JSON for download and restore on this site. Users and passwords stay out of the file.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" class="admin__primary" wire:click="downloadSqlBackup">Download SQL</button>
+                            <button type="button" class="admin__primary" wire:click="downloadJsonBackup">Download JSON</button>
+                        </div>
+                    </div>
+                    <div class="prefs__row">
+                        <div>
+                            <p class="prefs__name">Import JSON backup</p>
+                            <p class="prefs__hint">Replaces tasks, reports, tags, people, and settings from the file. Sign-in users are not changed.</p>
+                            @if ($backupNotice)
+                                <p class="mt-1 text-sm text-emerald-600">{{ $backupNotice }}</p>
+                            @endif
+                            @error('backupFile') <p class="admin__error">{{ $message }}</p> @enderror
+                            @error('backup') <p class="admin__error">{{ $message }}</p> @enderror
+                        </div>
+                        <form wire:submit="importJsonBackup" class="flex flex-wrap items-center gap-2">
+                            <input type="file" wire:model="backupFile" accept="application/json,.json" aria-label="JSON backup file">
+                            <button type="submit" class="admin__danger" wire:confirm="Replace all work data with this backup?">Import JSON</button>
+                        </form>
+                    </div>
+                </div>
+            </section>
         </div>
     </div>
 </div>

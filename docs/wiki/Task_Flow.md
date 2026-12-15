@@ -1,6 +1,6 @@
 # Task_Flow
 
-**Summary:** The flow page lists task groups and, at the bottom, reports. A task or report can carry any number of categories, projects, and topics. Search and a time range narrow the list. Export sends that visible list as a PDF or by email. Subtasks and details are chosen in the export window.
+**Summary:** The flow page lists task groups and, at the bottom, reports. A task or report can carry any number of categories, projects, topics, and linked people. Search, an activity time range, a deadline view, and a flag filter narrow the list. Tasks soft-delete with a short Undo. Export still sends the visible list as a PDF; full work backups live on [[Taxonomy]] Settings.
 **Libraries:** Livewire, Alpine, Flux
 **Links:** [[Index]], [[Application]], [[Taxonomy]]
 
@@ -16,13 +16,17 @@ Meeting uses the same table and starts with subtasks closed. Collapse and Expand
 
 The search box keeps rows whose title, details, context, status, or report text match as you type. A matching subtask stays with its root. The time range is All time, 1 year, 6 months, 3 months, 2 months, 1 month, 2 weeks, or 1 week. A task, subtask, or report appears when it has activity (`occurred_at`) or an update (`updated_at`) inside the range. With no session choice, the page uses the default on the [[Taxonomy]] Settings tab. That default is 6 months.
 
+A separate Deadline control filters by due date: All deadlines, Overdue, Due this week, or No deadline. A separate Flags control keeps Critical only, Warning only, Flagged, or all. Both last for the session.
+
 In Reports, the title also covers the Status and Deadline columns. The copy button next to the date copies the report title.
 
-Right-clicking a task row opens a menu. Set Critical puts a red exclamation mark in front of the title and stores that flag. Unset Critical removes it. Copy Title copies the task title. The mark also shows on the task page title. Report rows do not have this menu.
+Right-clicking a task row opens a menu. Set Critical stores a red mark (`priority = critical`). Set Warning stores a yellow mark (`priority = warning`). Each Unset returns the row to normal. Copy Title copies the task title. Delete soft-deletes the task and its subtasks; Undo restores them for about ten seconds. The mark also shows on the task page title. Report rows do not have this menu.
+
+Saving a task or report syncs `@` people from the title and details into `person_task` / `activity_person`. The `@` text stays in the title. The person page loads linked rows by that relation, not by scanning every title.
 
 A `#` project or topic in a title is painted with that record's color. An `@` person link stays blue. The first color of a new project or topic is the default on the [[Taxonomy]] Settings tab.
 
-Details do not sit under the list row. Hovering the title shows the full title and the details. A long project, category, or topic name is cut with `...` in its column. Hover shows the full name. With the default Table view on the [[Taxonomy]] Settings tab, every project, category, and topic sits together in one **Tags** column. The column grows to the sum of the widest set of each kind on the page. Labels use their own width. A missing kind does not leave a gap. Separate columns brings the three columns back, and each cell lists every tag of that kind. Meeting uses the same table. The title column takes the remaining width. If the window is too narrow, the row wraps. The edit window opens saved details in the Details box. The task page shows the title and details, with activity under them.
+Details do not sit under the list row. Hovering the title shows the full title and the details. A long project, category, or topic name is cut with `...` in its column. Hover shows the full name. With the default Table view on the [[Taxonomy]] Settings tab, every project, category, and topic sits together in one **Tags** column. The column is as wide as the widest tag row on the page, across every task and task group. Labels use their own width and sit next to each other. A row that does not carry every kind does not leave space at the end of the column. Separate columns brings the three columns back, and each cell lists every tag of that kind. Meeting uses the same table. The title column takes the remaining width. If the window is too narrow, the row wraps. The edit window opens saved details in the Details box. The task page shows the title and details, with activity under them.
 
 ## Export
 

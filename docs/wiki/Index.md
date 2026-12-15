@@ -23,6 +23,9 @@ This skeleton was created on 2026-12-08. Individual class and Blade files are no
 
 ## Changelog
 
+- 2026-12-15 — Local Sail uses PHP 8.4, matching CI and production. [[Application]] [[Test_Setup]]
+- 2026-12-15 — Tasks soft-delete with Undo. Deadline and flag filters sit beside the activity timeframe. Critical and Warning marks filter. People link through pivots; Manage exports SQL/JSON and imports JSON. Stats counts every linked project. [[Task_Flow]] [[Taxonomy]] [[Application]]
+- 2026-12-15 — The Tags column matches the widest tag row on the page. It no longer adds the longest label of each kind together. [[Task_Flow]] [[Taxonomy]]
 - 2026-12-15 — The Tasks time range includes 3 months and 2 months. [[Task_Flow]] [[Taxonomy]]
 - 2026-12-15 — A task or report can hold any number of categories, projects, and topics. The Report action on a task opens a report with that task and its tags already selected. [[Task_Flow]] [[Taxonomy]]
 - 2026-12-10 — Manage list tabs share the Settings card, field, and color chip. Behavior is unchanged. [[Taxonomy]]

@@ -7,6 +7,8 @@ use App\Enums\TaskStatus;
 use App\Models\Activity;
 use App\Models\Task;
 use App\Models\TaskGroup;
+use App\Support\DueView;
+use App\Support\FlagFilter;
 use App\Support\TaskWindow;
 use App\Support\TextFold;
 use Carbon\CarbonInterface;
@@ -26,8 +28,17 @@ class TaskBoard
      *     reportsEmpty: string
      * }
      */
-    public function collect(string $search, string $timeframe, bool $showFinished, array $groupSorts): array
-    {
+    public function collect(
+        string $search,
+        string $timeframe,
+        bool $showFinished,
+        array $groupSorts,
+        string $dueView = DueView::ALL,
+        string $flagFilter = FlagFilter::ALL,
+    ): array {
+        $dueView = DueView::valid($dueView) ? $dueView : DueView::ALL;
+        $flagFilter = FlagFilter::valid($flagFilter) ? $flagFilter : FlagFilter::ALL;
+
         $groups = TaskGroup::query()->orderBy('position')->orderBy('id')->get();
 
         if ($groups->isEmpty()) {
@@ -58,7 +69,7 @@ class TaskBoard
         $touched = $this->touchedIds($from);
         $needle = TextFold::fold($search);
 
-        $groups->each(function (TaskGroup $group) use ($tasks, $known, $ranks, $fallbackId, $from, $touched, $needle, $groupSorts, $showFinished, &$finishedCount) {
+        $groups->each(function (TaskGroup $group) use ($tasks, $known, $ranks, $fallbackId, $from, $touched, $needle, $groupSorts, $showFinished, $dueView, $flagFilter, &$finishedCount) {
             $roots = $tasks->filter(function (Task $task) use ($group, $known, $fallbackId) {
                 $groupId = $task->task_group_id === null ? null : (int) $task->task_group_id;
 
@@ -75,6 +86,10 @@ class TaskBoard
             $matched = $needle === ''
                 ? $inPeriod
                 : $inPeriod->filter(fn (Task $task) => $this->keepForSearch($task, $needle))->values();
+            $matched = $matched
+                ->filter(fn (Task $task) => DueView::matches($task, $dueView))
+                ->filter(fn (Task $task) => FlagFilter::matches($task, $flagFilter))
+                ->values();
             $settled = $matched->filter(fn (Task $task) => $task->isSettledPastDeadline());
             $finishedCount += $settled->count();
             $visible = $showFinished

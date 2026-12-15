@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\TaskGroup;
+use App\Support\DueView;
+use App\Support\FlagFilter;
 use App\Support\TaskWindow;
 use Dompdf\Dompdf;
 use Dompdf\Options;
@@ -17,9 +19,19 @@ class TaskExport
      * @param  list<int|string>  $groupIds
      * @return array{html: string, filename: string, summary: string}
      */
-    public function document(string $search, string $timeframe, bool $showFinished, array $groupSorts, array $groupIds, bool $includeReports, bool $expandSubtasks = true, bool $expandDetails = true): array
-    {
-        $board = $this->board->collect($search, $timeframe, $showFinished, $groupSorts);
+    public function document(
+        string $search,
+        string $timeframe,
+        bool $showFinished,
+        array $groupSorts,
+        array $groupIds,
+        bool $includeReports,
+        bool $expandSubtasks = true,
+        bool $expandDetails = true,
+        string $dueView = DueView::ALL,
+        string $flagFilter = FlagFilter::ALL,
+    ): array {
+        $board = $this->board->collect($search, $timeframe, $showFinished, $groupSorts, $dueView, $flagFilter);
         $wanted = [];
 
         foreach ($groupIds as $id) {
@@ -82,9 +94,19 @@ class TaskExport
      * @param  list<int|string>  $groupIds
      * @return array{html: string, pdf: string, filename: string, summary: string}
      */
-    public function package(string $search, string $timeframe, bool $showFinished, array $groupSorts, array $groupIds, bool $includeReports, bool $expandSubtasks = true, bool $expandDetails = true): array
-    {
-        $document = $this->document($search, $timeframe, $showFinished, $groupSorts, $groupIds, $includeReports, $expandSubtasks, $expandDetails);
+    public function package(
+        string $search,
+        string $timeframe,
+        bool $showFinished,
+        array $groupSorts,
+        array $groupIds,
+        bool $includeReports,
+        bool $expandSubtasks = true,
+        bool $expandDetails = true,
+        string $dueView = DueView::ALL,
+        string $flagFilter = FlagFilter::ALL,
+    ): array {
+        $document = $this->document($search, $timeframe, $showFinished, $groupSorts, $groupIds, $includeReports, $expandSubtasks, $expandDetails, $dueView, $flagFilter);
         $document['pdf'] = $this->pdf($document['html']);
 
         return $document;

@@ -52,29 +52,65 @@ class StatsReport
             })
             ->values();
 
-        $places = $open
-            ->groupBy(function (Task $task) {
-                if ($task->project_id) {
-                    return 'project:'.$task->project_id;
+        $places = collect();
+
+        foreach ($open as $task) {
+            $projects = $task->linkedProjects();
+
+            if ($projects->isNotEmpty()) {
+                foreach ($projects as $project) {
+                    $key = 'project:'.$project->id;
+                    $row = $places->get($key, [
+                        'name' => $project->name,
+                        'color' => $project->color ?? '#64748B',
+                        'open' => 0,
+                        'overdue' => 0,
+                    ]);
+                    $row['open']++;
+                    if ($task->isOverdue()) {
+                        $row['overdue']++;
+                    }
+                    $places->put($key, $row);
                 }
 
-                if ($task->category_id) {
-                    return 'category:'.$task->category_id;
+                continue;
+            }
+
+            $categories = $task->linkedCategories();
+
+            if ($categories->isNotEmpty()) {
+                foreach ($categories as $category) {
+                    $key = 'category:'.$category->id;
+                    $row = $places->get($key, [
+                        'name' => $category->name,
+                        'color' => $category->color ?? '#64748B',
+                        'open' => 0,
+                        'overdue' => 0,
+                    ]);
+                    $row['open']++;
+                    if ($task->isOverdue()) {
+                        $row['overdue']++;
+                    }
+                    $places->put($key, $row);
                 }
 
-                return 'none';
-            })
-            ->map(function (Collection $tasks) {
-                $task = $tasks->first();
-                $named = $task->project ?? $task->category;
+                continue;
+            }
 
-                return [
-                    'name' => $named?->name ?? 'No context',
-                    'color' => $named?->color ?? '#64748B',
-                    'open' => $tasks->count(),
-                    'overdue' => $tasks->filter(fn (Task $item) => $item->isOverdue())->count(),
-                ];
-            })
+            $row = $places->get('none', [
+                'name' => 'No context',
+                'color' => '#64748B',
+                'open' => 0,
+                'overdue' => 0,
+            ]);
+            $row['open']++;
+            if ($task->isOverdue()) {
+                $row['overdue']++;
+            }
+            $places->put('none', $row);
+        }
+
+        $places = $places
             ->sortByDesc('open')
             ->values();
 

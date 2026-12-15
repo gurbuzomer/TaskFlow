@@ -1,11 +1,11 @@
 services:
     laravel.test:
         build:
-            context: './vendor/laravel/sail/runtimes/8.5'
+            context: './vendor/laravel/sail/runtimes/8.4'
             dockerfile: Dockerfile
             args:
                 WWWGROUP: '${WWWGROUP}'
-        image: 'sail-8.5/app'
+        image: 'sail-8.4/app'
         entrypoint: ["bash", "-c", "chmod 777 /tmp/laravel-views && exec /usr/local/bin/start-container"]
         extra_hosts:
             - 'host.docker.internal:host-gateway'
@@ -20,7 +20,7 @@ services:
             IGNITION_LOCAL_SITES_PATH: '${PWD}'
         volumes:
             - '.:/var/www/html'
-            - './docker/php/99-opcache.ini:/etc/php/8.5/cli/conf.d/99-opcache.ini:ro'
+            - './docker/php/99-opcache.ini:/etc/php/8.4/cli/conf.d/99-opcache.ini:ro'
             - 'laravel-views:/tmp/laravel-views'
         networks:
             - sail

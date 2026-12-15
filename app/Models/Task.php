@@ -2,24 +2,29 @@
 
 namespace App\Models;
 
+use App\Enums\TaskPriority;
 use App\Enums\TaskStatus;
+use App\Models\Concerns\HasAssignedPeople;
 use App\Models\Concerns\HasContextTags;
 use App\Support\Elapsed;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Task extends Model
 {
+    use HasAssignedPeople;
     use HasContextTags;
+    use SoftDeletes;
 
     protected $fillable = [
         'parent_id',
         'task_group_id',
         'position',
         'title',
-        'is_critical',
+        'priority',
         'details',
         'status',
         'category_id',
@@ -35,13 +40,21 @@ class Task extends Model
     {
         return [
             'status' => TaskStatus::class,
-            'is_critical' => 'boolean',
+            'priority' => TaskPriority::class,
             'position' => 'integer',
             'started_at' => 'datetime',
             'deadline_at' => 'datetime',
             'completed_at' => 'datetime',
             'cancelled_at' => 'datetime',
         ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function contextRelations(): array
+    {
+        return ['category', 'project', 'topic', 'categories', 'projects', 'topics', 'people'];
     }
 
     public function parent(): BelongsTo
@@ -120,5 +133,4 @@ class Task extends Model
 
         return $this->children->every(fn (self $child) => ! $child->status->isActive());
     }
-
 }
